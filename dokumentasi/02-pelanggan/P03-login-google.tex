@@ -17,7 +17,8 @@ Sistem, dan alamat \emph{redirect} telah didaftarkan pada Google Cloud Console.
 \begin{flowsection}{Langkah Login Google}
 \begin{enumerate}
   \item Buka halaman \texttt{/login}.
-  \item Klik \textbf{Masuk dengan Google}.
+  \item Klik \textbf{Masuk dengan Google}. Pendaftaran juga dapat dimulai dari
+        \texttt{/register} lewat \textbf{Daftar Cepat dengan Google}.
   \item Pilih akun Google dan setujui permintaan izin (\emph{consent}).
   \item Sistem mengembalikan pengguna ke aplikasi dalam keadaan masuk.
 \end{enumerate}
@@ -59,7 +60,7 @@ terverifikasi).
 \end{flowsection}
 
 \begin{flowsection}{Kaitan Modul}
-FE \texttt{LoginPage.jsx}, \texttt{AuthCallbackPage}. BE
+FE \texttt{LoginPage.jsx}, \texttt{RegisterPage.jsx}, \texttt{GoogleAuthButton.jsx}, \texttt{AuthCallbackPage}. BE
 \texttt{GoogleAuthController}, \texttt{GoogleAuthService}. Rute
 \texttt{/api/auth/google/redirect}, \texttt{/api/auth/google/callback}.
 \end{flowsection}
