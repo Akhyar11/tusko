@@ -24,6 +24,8 @@ export default function SearchBar({
       <Search className={`absolute ${iconClassName} top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none`} size={iconSize} />
       <input
         type="text"
+        name="search"
+        autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={onFocus}

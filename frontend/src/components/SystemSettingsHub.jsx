@@ -384,6 +384,7 @@ export default function SystemSettingsHub({
       return (
         <TextInput
           type="password"
+          autoComplete="new-password"
           weight="mono"
           value={value === '********' ? '' : (value ?? '')}
           onChange={(val) => setValue(field.key, val)}

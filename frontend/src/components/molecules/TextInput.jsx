@@ -30,6 +30,7 @@ export default function TextInput({
   prefix = null,
   suffix = null,
   title = '',
+  autoComplete,
   className = ''
 }) {
   const inputEl = (
@@ -46,6 +47,7 @@ export default function TextInput({
       max={max}
       step={step}
       title={title}
+      autoComplete={autoComplete}
       className={`w-full h-[42px] ${prefix ? 'pl-9 pr-3.5' : suffix ? 'pl-3.5 pr-12' : 'px-3.5'} py-2.5 text-xs sm:text-sm bg-neutral-50 focus:bg-white border border-neutral-300 focus:outline-none focus:border-amber-500 text-neutral-950 rounded-none disabled:opacity-50 disabled:cursor-not-allowed ${WEIGHT_CLASSES[weight] || WEIGHT_CLASSES.medium} ${className}`}
     />
   );
