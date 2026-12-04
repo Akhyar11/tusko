@@ -6,31 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreShippingAddressRequest;
 use App\Http\Resources\ShippingAddressResource;
 use App\Models\ShippingAddress;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ShippingAddressController extends Controller
 {
     /**
-     * Get or fallback to current user.
-     */
-    protected function resolveUser(Request $request): User
-    {
-        $user = auth('sanctum')->user() ?: $request->user();
-
-        return $user ?: User::firstOrCreate(
-            ['email' => 'guest@tokoonline.com'],
-            ['name' => 'Pengguna Toko', 'password' => bcrypt('password123')]
-        );
-    }
-
-    /**
      * List all shipping addresses for the user.
      */
     public function index(Request $request): JsonResponse
     {
-        $user = $this->resolveUser($request);
+        $user = $request->user();
 
         $addresses = ShippingAddress::where('user_id', $user->id)
             ->orderByDesc('is_default')
@@ -47,7 +33,7 @@ class ShippingAddressController extends Controller
      */
     public function store(StoreShippingAddressRequest $request): JsonResponse
     {
-        $user = $this->resolveUser($request);
+        $user = $request->user();
         $data = $request->validated();
 
         $existingCount = ShippingAddress::where('user_id', $user->id)->count();
@@ -74,7 +60,7 @@ class ShippingAddressController extends Controller
      */
     public function update(StoreShippingAddressRequest $request, int $id): JsonResponse
     {
-        $user = $this->resolveUser($request);
+        $user = $request->user();
 
         $address = ShippingAddress::where('user_id', $user->id)
             ->where('id', $id)
@@ -100,7 +86,7 @@ class ShippingAddressController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $user = $this->resolveUser($request);
+        $user = $request->user();
 
         $address = ShippingAddress::where('user_id', $user->id)
             ->where('id', $id)
@@ -125,7 +111,7 @@ class ShippingAddressController extends Controller
      */
     public function setDefault(Request $request, int $id): JsonResponse
     {
-        $user = $this->resolveUser($request);
+        $user = $request->user();
 
         $address = ShippingAddress::where('user_id', $user->id)
             ->where('id', $id)

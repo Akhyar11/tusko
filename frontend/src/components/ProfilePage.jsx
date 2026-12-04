@@ -83,24 +83,8 @@ export default function ProfilePage({
   );
 
   // State Daftar Alamat Pengiriman
-  const [addresses, setAddresses] = useState(() => {
-    const defAddr = user.defaultAddress || user.default_address || {};
-    return [
-      {
-        id: 1,
-        label: defAddr.label || 'Rumah',
-        recipient_name: defAddr.recipient_name || user.name || 'Budi Pratama',
-        phone: defAddr.phone || user.phone || '0812-3456-7890',
-        full_address: defAddr.full_address || 'Jl. Kemang Raya No. 45, RT 02 / RW 04, Bangka, Mampang Prapatan',
-        city: defAddr.city || 'Jakarta Selatan',
-        province: defAddr.province || 'DKI Jakarta',
-        postal_code: defAddr.postal_code || '12730',
-        lat: -6.2615,
-        lng: 106.8106,
-        is_default: true,
-      }
-    ];
-  });
+  // Hanya alamat nyata dari server (tanpa placeholder: id palsu membuat simpan gagal).
+  const [addresses, setAddresses] = useState([]);
 
   // State Kupon & Sesi Login
   const [vouchers, setVouchers] = useState([]);
@@ -166,7 +150,7 @@ export default function ProfilePage({
           }
         }
 
-        if (addrs.status === 'fulfilled' && Array.isArray(addrs.value) && addrs.value.length > 0) {
+        if (addrs.status === 'fulfilled' && Array.isArray(addrs.value)) {
           setAddresses(addrs.value);
         }
 
@@ -295,7 +279,7 @@ export default function ProfilePage({
 
       // Muat ulang daftar alamat dan profil dari backend
       const updatedAddrs = await authService.getAddresses();
-      if (Array.isArray(updatedAddrs) && updatedAddrs.length > 0) {
+      if (Array.isArray(updatedAddrs)) {
         setAddresses(updatedAddrs);
       }
       const refreshedUser = await authService.getProfile();
@@ -319,7 +303,7 @@ export default function ProfilePage({
     try {
       await authService.setDefaultAddress(id);
       const updatedAddrs = await authService.getAddresses();
-      if (Array.isArray(updatedAddrs) && updatedAddrs.length > 0) {
+      if (Array.isArray(updatedAddrs)) {
         setAddresses(updatedAddrs);
       }
       const refreshedUser = await authService.getProfile();
@@ -860,6 +844,11 @@ export default function ProfilePage({
 
               {/* Grid Daftar Kartu Alamat */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                {!isLoadingData && addresses.length === 0 && (
+                  <p className="md:col-span-2 border border-dashed border-neutral-300 rounded-none p-6 text-center text-xs text-neutral-500">
+                    Belum ada alamat tersimpan.
+                  </p>
+                )}
                 {addresses.map((addr) => (
                   <div 
                     key={addr.id}

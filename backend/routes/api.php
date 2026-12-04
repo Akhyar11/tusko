@@ -79,7 +79,7 @@ Route::prefix('cart')->middleware('auth.optional')->group(function () {
     Route::delete('/clear', [CartController::class, 'clear']);
 });
 
-Route::prefix('addresses')->group(function () {
+Route::prefix('addresses')->middleware('auth:sanctum')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\ShippingAddressController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\ShippingAddressController::class, 'store']);
     Route::put('/{id}', [\App\Http\Controllers\Api\ShippingAddressController::class, 'update']);

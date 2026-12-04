@@ -192,4 +192,14 @@ class ShippingAddressApiTest extends TestCase
 
         $this->assertDatabaseMissing('shipping_addresses', ['id' => $address->id]);
     }
+
+    public function test_guest_cannot_access_addresses(): void
+    {
+        $this->getJson('/api/addresses')->assertStatus(401);
+        $this->postJson('/api/addresses', [])->assertStatus(401);
+        $this->putJson('/api/addresses/1', [])->assertStatus(401);
+        $this->deleteJson('/api/addresses/1')->assertStatus(401);
+        $this->postJson('/api/addresses/1/set-default')->assertStatus(401);
+        $this->assertDatabaseMissing('users', ['email' => 'guest@tokoonline.com']);
+    }
 }
