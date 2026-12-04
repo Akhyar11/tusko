@@ -53,27 +53,30 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Terapkan konfigurasi SMTP dari Settings Hub (T36) pada request HTTP.
+     * Terapkan konfigurasi SMTP dari Settings Hub (T36) pada request HTTP dan
+     * sebelum setiap job antrean (email verifikasi & reset password).
      *
-     * Hanya dijalankan di luar console agar tidak mengganggu `migrate`/`config:cache`
-     * dan tidak membocorkan nilai ke cache config. Bila DB belum siap (instalasi
-     * awal), dilewati tanpa error.
+     * Saat boot console tidak diterapkan agar tidak mengganggu `migrate` dan
+     * tidak membocorkan nilai ke cache config.
      */
     protected function applyMailSettings(): void
     {
-        if ($this->app->runningInConsole()) {
-            return;
-        }
-
-        try {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('integrations')) {
-                return;
+        $apply = function (): void {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('integrations')) {
+                    app(\App\Services\MailConfigService::class)->apply();
+                }
+            } catch (\Throwable $e) {
+                // DB belum siap / nilai tak terbaca: tetap pakai default env.
+                report($e);
             }
-        } catch (\Throwable $e) {
-            return;
-        }
+        };
 
-        app(\App\Services\MailConfigService::class)->apply();
+        \Illuminate\Support\Facades\Queue::before($apply);
+
+        if (! $this->app->runningInConsole()) {
+            $apply();
+        }
     }
 
     /**

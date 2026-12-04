@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\MailConfigService;
 use App\Services\Settings\SettingsRegistry;
 use App\Services\Settings\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -180,7 +182,7 @@ class SettingsController extends Controller
                 'shipping' => $this->testShipping($values),
                 'payment' => $this->testPayment($values),
                 'storage' => $this->testStorage($values),
-                'notification' => $this->testNotification($values),
+                'notification' => $this->testNotification($values, (string) $request->user()->email),
                 default => null,
             };
         } catch (\Throwable $exception) {
@@ -358,20 +360,32 @@ class SettingsController extends Controller
     }
 
     /**
+     * Kirim email percobaan memakai nilai form (belum tentu tersimpan).
+     * Kegagalan SMTP dilempar dan ditangani testConnection().
+     *
      * @param  array<string, mixed>  $values
      * @return array{ok: bool, message: string, details?: array<string, mixed>}
      */
-    private function testNotification(array $values): array
+    private function testNotification(array $values, string $recipient): array
     {
-        $mailer = $values['notification.mailer'] ?? null;
-        $ok = !empty($mailer);
+        $mailer = (string) ($values['notification.mailer'] ?? '');
+        $details = ['mailer' => $mailer, 'recipient' => $recipient];
 
-        return [
-            'ok' => $ok,
-            'message' => $ok
-                ? 'Konfigurasi mailer tersedia.'
-                : 'Mailer belum dikonfigurasi.',
-            'details' => ['mailer' => $mailer],
-        ];
+        if ($mailer === '' || $mailer === 'log') {
+            return ['ok' => false, 'message' => 'Mailer kosong atau "log": email tidak benar-benar dikirim.', 'details' => $details];
+        }
+
+        if ($mailer === 'smtp' && trim((string) ($values['notification.mail_host'] ?? '')) === '') {
+            return ['ok' => false, 'message' => 'SMTP Host belum diisi.', 'details' => $details];
+        }
+
+        app(MailConfigService::class)->apply($values);
+
+        Mail::mailer($mailer)->raw(
+            'Email percobaan dari Pengaturan Sistem. Jika Anda menerimanya, konfigurasi email sudah berfungsi.',
+            fn ($message) => $message->to($recipient)->subject('Uji Koneksi Email')
+        );
+
+        return ['ok' => true, 'message' => "Email percobaan dikirim ke {$recipient}. Periksa inbox atau spam.", 'details' => $details];
     }
 }

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Services\IntegrationService;
 use App\Services\MailConfigService;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Events\JobProcessing;
 use Tests\TestCase;
 
 class MailConfigServiceTest extends TestCase
@@ -53,5 +55,19 @@ class MailConfigServiceTest extends TestCase
 
         $this->assertSame('halo@kagakspace.com', config('mail.from.address'));
         $this->assertSame('Tusko', config('mail.from.name'));
+    }
+
+    public function test_queue_job_picks_up_smtp_settings_and_reply_to(): void
+    {
+        $integrations = app(IntegrationService::class);
+        $integrations->set('notification.mail_host', 'smtp.hostinger.com', 'notification');
+        $integrations->set('notification.reply_to', 'cs@example.com', 'notification');
+
+        config(['mail.default' => 'log']);
+        event(new JobProcessing('sync', \Mockery::mock(Job::class)->shouldReceive('payload')->andReturn([])->getMock()->shouldIgnoreMissing()));
+
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('smtp.hostinger.com', config('mail.mailers.smtp.host'));
+        $this->assertSame('cs@example.com', config('mail.reply_to.address'));
     }
 }

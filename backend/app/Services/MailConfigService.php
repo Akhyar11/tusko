@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Mail;
+
 /**
  * MailConfigService — menerapkan konfigurasi SMTP dari Settings Hub (T36).
  *
@@ -18,40 +20,55 @@ class MailConfigService
     {
     }
 
-    public function apply(): void
+    /**
+     * @param  array<string, mixed>  $overrides  nilai belum tersimpan (uji koneksi dari form).
+     */
+    public function apply(array $overrides = []): void
     {
-        $host = trim((string) ($this->integrations->get('notification.mail_host') ?? ''));
+        $value = fn (string $key) => array_key_exists($key, $overrides)
+            ? $overrides[$key]
+            : $this->integrations->get($key);
+
+        $host = trim((string) ($value('notification.mail_host') ?? ''));
 
         if ($host !== '') {
-            $mailer = trim((string) ($this->integrations->get('notification.mailer') ?? ''));
+            $mailer = trim((string) ($value('notification.mailer') ?? ''));
 
             config(['mail.default' => $mailer !== '' ? $mailer : 'smtp']);
             config(['mail.mailers.smtp.host' => $host]);
 
-            $port = $this->integrations->get('notification.mail_port');
+            $port = $value('notification.mail_port');
             if ($port !== null && $port !== '') {
                 config(['mail.mailers.smtp.port' => (int) $port]);
             }
 
-            $username = trim((string) ($this->integrations->get('notification.mail_username') ?? ''));
+            $username = trim((string) ($value('notification.mail_username') ?? ''));
             if ($username !== '') {
                 config(['mail.mailers.smtp.username' => $username]);
             }
 
-            $password = (string) ($this->integrations->get('notification.mail_password') ?? '');
+            $password = (string) ($value('notification.mail_password') ?? '');
             if ($password !== '') {
                 config(['mail.mailers.smtp.password' => $password]);
             }
         }
 
-        $fromAddress = trim((string) ($this->integrations->get('notification.mail_from_address') ?? ''));
+        $fromAddress = trim((string) ($value('notification.mail_from_address') ?? ''));
         if ($fromAddress !== '') {
             config(['mail.from.address' => $fromAddress]);
         }
 
-        $fromName = trim((string) ($this->integrations->get('notification.from_name') ?? ''));
+        $fromName = trim((string) ($value('notification.from_name') ?? ''));
         if ($fromName !== '') {
             config(['mail.from.name' => $fromName]);
+        }
+
+        $replyTo = trim((string) ($value('notification.reply_to') ?? ''));
+        config(['mail.reply_to' => $replyTo !== '' ? ['address' => $replyTo, 'name' => $fromName ?: null] : null]);
+
+        // Buang mailer yang sudah dibuat agar proses panjang (queue worker) memakai nilai terbaru.
+        foreach (array_keys((array) config('mail.mailers')) as $name) {
+            Mail::purge($name);
         }
     }
 }

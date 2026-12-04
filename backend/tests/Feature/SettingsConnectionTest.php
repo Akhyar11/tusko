@@ -75,4 +75,28 @@ class SettingsConnectionTest extends TestCase
 
         $this->postJson('/api/admin/settings/shipping/test-connection')->assertStatus(403);
     }
+
+    public function test_notification_connection_sends_email_to_admin(): void
+    {
+        $this->postJson('/api/admin/settings/notification/test-connection', [
+            'notification.mailer' => 'array',
+            'notification.mail_from_address' => 'no-reply@example.com',
+        ])->assertStatus(200)->assertJsonPath('data.ok', true);
+
+        $sent = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $sent);
+        $this->assertSame(
+            auth()->user()->email,
+            $sent[0]->getOriginalMessage()->getTo()[0]->getAddress()
+        );
+    }
+
+    public function test_notification_connection_rejects_log_mailer_and_empty_host(): void
+    {
+        $this->postJson('/api/admin/settings/notification/test-connection', ['notification.mailer' => 'log'])
+            ->assertStatus(422)->assertJsonPath('data.ok', false);
+
+        $this->postJson('/api/admin/settings/notification/test-connection', ['notification.mailer' => 'smtp'])
+            ->assertStatus(422)->assertJsonPath('data.ok', false);
+    }
 }
