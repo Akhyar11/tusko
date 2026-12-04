@@ -154,7 +154,7 @@ export default function ProfilePage({
           setAddresses(addrs.value);
         }
 
-        if (vchs.status === 'fulfilled' && Array.isArray(vchs.value) && vchs.value.length > 0) {
+        if (vchs.status === 'fulfilled' && Array.isArray(vchs.value)) {
           setVouchers(vchs.value);
           setClaimedVouchers(vchs.value.filter((v) => v.is_claimed).map((v) => v.code));
         }
@@ -547,13 +547,13 @@ export default function ProfilePage({
                 <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-neutral-300">
                   <Star size={12} className="text-amber-400 fill-amber-400 shrink-0" />
                   <span className="whitespace-nowrap">
-                    Poin Loyalitas: <strong className="text-amber-400 font-sport font-black text-xs sm:text-sm whitespace-nowrap">{(userProfile.points ?? userProfile?.stats?.points) ?? 1250} PTS</strong>
+                    Poin Loyalitas: <strong className="text-amber-400 font-sport font-black text-xs sm:text-sm whitespace-nowrap">{(userProfile.points ?? userProfile?.stats?.points) ?? 0} PTS</strong>
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Right: Tier Progress Meter */}
+            {/* Right: Tier Member */}
             <div className="bg-neutral-900/90 border border-neutral-800 p-3.5 sm:p-5 w-full md:w-80 shrink-0">
               <div className="flex justify-between items-center text-xs font-bold mb-2">
                 <span className="text-neutral-400 uppercase tracking-wider text-[10px]">Tier Member</span>
@@ -561,18 +561,8 @@ export default function ProfilePage({
                   {userProfile.membership_tier || userProfile?.stats?.membership_tier || 'Member'}
                 </span>
               </div>
-              <div className="w-full bg-neutral-800 h-2 mb-2 overflow-hidden">
-                <div 
-                  className="bg-amber-400 h-2 transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.max(15, ((((userProfile.points ?? userProfile?.stats?.points) || 1250) % 2000) / 2000) * 100))}%` }}
-                ></div>
-              </div>
-              <div className="flex justify-between items-center text-[10px] text-neutral-400 font-mono">
-                <span>{(userProfile.points ?? userProfile?.stats?.points) ?? 1250} PTS</span>
-                <span>Target: 2.000 PTS</span>
-              </div>
               <p className="text-[10px] text-neutral-400 mt-2 leading-relaxed">
-                Tingkatkan terus aktivitas belanja Anda untuk membuka voucher eksklusif dan diskon member.
+                Kumpulkan poin loyalitas dari setiap belanja Anda.
               </p>
             </div>
 
@@ -1150,12 +1140,14 @@ export default function ProfilePage({
                 </p>
               </div>
 
-              <TurnstileWidget
-                ref={claimRef}
-                action="voucher-claim"
-                onVerify={setClaimToken}
-                onExpire={() => setClaimToken(null)}
-              />
+              {vouchers.length > 0 && (
+                <TurnstileWidget
+                  ref={claimRef}
+                  action="voucher-claim"
+                  onVerify={setClaimToken}
+                  onExpire={() => setClaimToken(null)}
+                />
+              )}
               {isLoadingData ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
                   {Array.from({ length: 3 }).map((_, i) => (
@@ -1169,32 +1161,12 @@ export default function ProfilePage({
                 </div>
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-                {(vouchers.length > 0 ? vouchers : [
-                  {
-                    id: 1,
-                    code: 'TUSKOVIBES150',
-                    title: 'POTONGAN RP 150.000',
-                    description: 'Min. belanja Rp 750.000 untuk seluruh koleksi sepatu performa dan jersey atlet.',
-                    badge: 'DISKON SPESIAL',
-                    expires_at: '2026-12-31'
-                  },
-                  {
-                    id: 2,
-                    code: 'TUSKOKILAT',
-                    title: 'GRATIS ONGKIR KILAT',
-                    description: 'Bebas ongkos kirim s/d Rp 40.000 tanpa minimum pembelanjaan ke seluruh kota besar Indonesia.',
-                    badge: 'BEBAS ONGKIR',
-                    expires_at: '2026-12-31'
-                  },
-                  {
-                    id: 3,
-                    code: 'DOUBLEPTS2026',
-                    title: 'DOUBLE PTS REWARD',
-                    description: 'Dapatkan 2x lipat poin loyalitas Tusko Club pada setiap transaksi lini sepatu running HyperPace.',
-                    badge: 'DOUBLE POIN',
-                    expires_at: '2026-12-31'
-                  }
-                ]).map((vch, index) => {
+                {vouchers.length === 0 && (
+                  <p className="md:col-span-3 border border-dashed border-neutral-300 rounded-none p-6 text-center text-xs text-neutral-500">
+                    Belum ada voucher tersedia.
+                  </p>
+                )}
+                {vouchers.map((vch, index) => {
                   const isBlackTheme = index % 3 === 0;
                   const isAmberTheme = index % 3 === 2;
 

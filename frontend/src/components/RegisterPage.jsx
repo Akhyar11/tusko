@@ -90,7 +90,7 @@ export default function RegisterPage({
         role: 'customer',
       }, turnstileToken);
 
-      setSuccessMessage(`🎉 ${result.message || 'Akun Berhasil Dibuat!'} Voucher Diskon 15% telah ditambahkan.`);
+      setSuccessMessage(`🎉 ${result.message || 'Akun Berhasil Dibuat!'}`);
       setTimeout(() => {
         onRegisterSuccess(result.user);
       }, 500);
@@ -114,7 +114,7 @@ export default function RegisterPage({
       <div className="bg-black text-white text-[11px] font-bold py-2 px-4 text-center tracking-wider uppercase">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
           <Gift className="text-amber-400 shrink-0" size={15} />
-          <span>DAPATKAN VOUCHER DISKON 15% DENGAN MENDAFTAR MEMBER TUSKO CLUB HARI INI</span>
+          <span>DAFTAR MENJADI MEMBER TUSKO CLUB</span>
         </div>
       </div>
 
@@ -173,19 +173,15 @@ export default function RegisterPage({
           <div className="grid grid-cols-2 gap-2.5 text-[11px] text-neutral-300 pt-2 border-t border-neutral-800">
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
-              <span>Diskon 15% Pesanan 1</span>
+              <span>Lacak Status Pesanan</span>
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
-              <span>Poin Belanja Seumur Hidup</span>
+              <span>Kumpulkan Poin Belanja</span>
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
-              <span>Akses Awal Rilis Sepatu</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
-              <span>Gratis Ongkir &amp; Retur 14 Hari</span>
+              <span>Simpan Alamat Pengiriman</span>
             </div>
           </div>
         </div>
@@ -409,7 +405,7 @@ export default function RegisterPage({
                   ariaLabel="Setuju terima promo"
                 />
                 <span className="leading-relaxed text-[11px]">
-                  Kirimkan saya voucher diskon 15% dan info rilis produk terbaru via WhatsApp &amp; Email.
+                  Kirimkan saya info promo dan rilis produk terbaru via WhatsApp &amp; Email.
                 </span>
               </label>
             </div>

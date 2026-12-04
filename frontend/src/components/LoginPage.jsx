@@ -70,7 +70,7 @@ export default function LoginPage({
       <div className="bg-black text-white text-[11px] font-bold py-2 px-4 text-center tracking-wider uppercase">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
           <ShieldCheck className="text-amber-400 shrink-0" size={15} />
-          <span>LOGIN RESMI MEMBER TUSKO CLUB &bull; DISKON 15% UNTUK AKUN BARU</span>
+          <span>LOGIN RESMI MEMBER TUSKO CLUB</span>
         </div>
       </div>
 
@@ -261,7 +261,7 @@ export default function LoginPage({
               BELUM MEMILIKI AKUN?
             </h3>
             <p className="text-xs text-neutral-400 mt-1 max-w-xs mx-auto leading-relaxed">
-              Gabung Tusko Club gratis. Dapatkan <span className="text-amber-400 font-bold">voucher diskon 15%</span> untuk pesanan perdana Anda.
+              Gabung Tusko Club gratis untuk melacak pesanan dan mengumpulkan poin loyalitas.
             </p>
           </div>
           <button 

@@ -121,47 +121,7 @@ export const authService = {
         isLiveApi: true,
       };
     } catch (error) {
-      if (error.status === 422 || error.status === 400) {
-        throw error;
-      }
-
-      // Offline fallback
-      if (error.isNetworkError) {
-        console.warn('Backend server offline. Menggunakan registrasi simulasi lokal.');
-
-        const fallbackUser = {
-          id: Date.now(),
-          name: userData.name,
-          email: userData.email,
-          phone: userData.phone || '0812-3456-7890',
-          role: 'customer',
-          avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-          joinedDate: 'Baru Bergabung',
-          membershipTier: 'New Member',
-          points: 150,
-          defaultAddress: {
-            recipient_name: userData.name,
-            phone: userData.phone || '0812-3456-7890',
-            full_address: 'Belum ada alamat tersimpan',
-            city: 'Jakarta',
-            province: 'DKI Jakarta',
-            postal_code: '10000'
-          }
-        };
-
-        const simulatedToken = `demo_token_${Date.now()}`;
-        setStoredToken(simulatedToken);
-        setStoredUser(fallbackUser);
-
-        return {
-          success: true,
-          user: fallbackUser,
-          token: simulatedToken,
-          message: `Akun ${fallbackUser.name} berhasil dibuat (Mode Demo)!`,
-          isLiveApi: false,
-        };
-      }
-
+      // Tanpa akun simulasi: kegagalan (termasuk server tak terjangkau) diteruskan ke form.
       throw error;
     }
   },
@@ -304,25 +264,7 @@ export const authService = {
       }
       return { success: true, message: response.message, isLiveApi: true };
     } catch (error) {
-      if (error.status === 422 || error.status === 400) {
-        throw error;
-      }
-      // Offline fallback
-      if (error.isNetworkError) {
-        console.warn('Backend server offline. Memperbarui profil di penyimpanan lokal.');
-        const currentUser = getStoredUser() || {};
-        const updatedUser = {
-          ...currentUser,
-          ...profileData,
-        };
-        setStoredUser(updatedUser);
-        return {
-          success: true,
-          user: updatedUser,
-          message: 'Profil berhasil diperbarui (Mode Demo).',
-          isLiveApi: false,
-        };
-      }
+      // Tanpa simulasi: jangan pernah melaporkan "berhasil" bila server tidak menyimpan.
       throw error;
     }
   },
@@ -345,18 +287,7 @@ export const authService = {
         isLiveApi: true,
       };
     } catch (error) {
-      if (error.status === 422 || error.status === 400) {
-        throw error;
-      }
-      // Offline fallback
-      if (error.isNetworkError) {
-        console.warn('Backend server offline. Simulasi pembaruan kata sandi berhasil.');
-        return {
-          success: true,
-          message: 'Kata sandi akun Anda berhasil diperbarui (Mode Demo).',
-          isLiveApi: false,
-        };
-      }
+      // Tanpa simulasi: jangan pernah melaporkan "berhasil" bila server tidak menyimpan.
       throw error;
     }
   },

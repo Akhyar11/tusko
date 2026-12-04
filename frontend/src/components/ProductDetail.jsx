@@ -798,10 +798,10 @@ export default function ProductDetail({
                 PROGRAM LOYALITAS RESMI
               </span>
               <h3 className="font-sport font-black text-base sm:text-xl uppercase tracking-tight text-white leading-tight mt-0.5">
-                GABUNG TUSKO CLUB. DISKON 15% &amp; POIN SEUMUR HIDUP.
+                GABUNG TUSKO CLUB &amp; KUMPULKAN POIN LOYALITAS.
               </h3>
               <p className="text-[11px] sm:text-xs text-neutral-400 mt-1">
-                Dapatkan akses rilis sepatu edisi terbatas &amp; gratis ongkir tanpa syarat.
+                Daftar untuk melacak pesanan dan mengumpulkan poin dari setiap belanja.
               </p>
             </div>
           </div>

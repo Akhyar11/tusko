@@ -8,8 +8,8 @@ export default function TuskoClubBanner({ content = {}, onJoinClick = () => {} }
   if (content.club_enabled === false) return null;
 
   const badge = content.club_badge || 'PROGRAM LOYALITAS RESMI';
-  const title = content.club_title || 'GABUNG TUSKO CLUB. DISKON 15% & POIN SEUMUR HIDUP.';
-  const subtitle = content.club_subtitle || 'Dapatkan akses rilis sepatu edisi terbatas & gratis ongkir tanpa syarat.';
+  const title = content.club_title || 'GABUNG TUSKO CLUB & KUMPULKAN POIN LOYALITAS.';
+  const subtitle = content.club_subtitle || 'Daftar untuk melacak pesanan dan mengumpulkan poin dari setiap belanja.';
   const cta = content.club_cta || 'DAFTAR MEMBER GRATIS';
 
   return (

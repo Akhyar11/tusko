@@ -495,7 +495,7 @@ export default function Navbar({
                     <div className="text-xs">
                       <span className="font-extrabold text-amber-400 uppercase tracking-wide block text-[10px]">{memberBadge}</span>
                       <span className="text-neutral-300 text-[11px] leading-tight block mt-0.5">
-                        Masuk untuk cek status pesanan &amp; peroleh diskon member seumur hidup.
+                        Masuk untuk cek status pesanan dan poin loyalitas Anda.
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
