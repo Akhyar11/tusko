@@ -366,8 +366,11 @@ class SettingsController extends Controller
      * @param  array<string, mixed>  $values
      * @return array{ok: bool, message: string, details?: array<string, mixed>}
      */
-    private function testNotification(array $values, string $recipient): array
+    private function testNotification(array $values, string $adminEmail): array
     {
+        // Tujuan uji: Reply-To (kotak masuk toko); bila kosong, email admin yang login.
+        $replyTo = trim((string) ($values['notification.reply_to'] ?? ''));
+        $recipient = filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : $adminEmail;
         $mailer = (string) ($values['notification.mailer'] ?? '');
         $details = ['mailer' => $mailer, 'recipient' => $recipient];
 

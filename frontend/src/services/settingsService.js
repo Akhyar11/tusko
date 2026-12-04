@@ -34,6 +34,7 @@ export const settingsService = {
    */
   async testConnection(group, payload = {}) {
     const res = await apiClient.post(`/api/admin/settings/${group}/test-connection`, payload);
-    return res.data || res;
+    // Pesan hasil ada di tingkat atas respons, bukan di `data`.
+    return res;
   }
 };

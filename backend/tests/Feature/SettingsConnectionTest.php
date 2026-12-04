@@ -99,4 +99,16 @@ class SettingsConnectionTest extends TestCase
         $this->postJson('/api/admin/settings/notification/test-connection', ['notification.mailer' => 'smtp'])
             ->assertStatus(422)->assertJsonPath('data.ok', false);
     }
+
+    public function test_notification_connection_prefers_reply_to_as_recipient(): void
+    {
+        $this->postJson('/api/admin/settings/notification/test-connection', [
+            'notification.mailer' => 'array',
+            'notification.mail_from_address' => 'no-reply@example.com',
+            'notification.reply_to' => 'cs@example.com',
+        ])->assertStatus(200)->assertJsonPath('data.details.recipient', 'cs@example.com');
+
+        $sent = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport()->messages();
+        $this->assertSame('cs@example.com', $sent[0]->getOriginalMessage()->getTo()[0]->getAddress());
+    }
 }
