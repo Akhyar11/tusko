@@ -235,6 +235,8 @@ class CheckoutController extends Controller
                 ...$this->packageDimensions($checkoutItemsData),
             ];
 
+            $expedition = null;
+
             if ($expeditionServiceId) {
                 $service = ExpeditionService::with('expedition')->findOrFail($expeditionServiceId);
                 $expedition = $service->expedition;
@@ -273,7 +275,14 @@ class CheckoutController extends Controller
                 $expeditionName = $request->input('expedition_name');
                 $expeditionService = $request->input('expedition_service');
                 $expeditionEtd = $request->input('expedition_etd', '2-3 hari');
-                $shippingCost = (float) ($request->input('shipping_cost') ?: 0);
+                // Agregator aktif: ongkir dihitung server, nilai dari client diabaikan.
+                $shippingCost = $this->shippingRate->isConfigured()
+                    ? (float) ($this->shippingRate->rateFor(
+                        (string) $expeditionName,
+                        (string) $expeditionService,
+                        $liveRateContext
+                    ) ?? 0)
+                    : (float) ($request->input('shipping_cost') ?: 0);
             }
 
             // 4. Financial breakdown (T28.2: server-authoritative — diskon dihitung server dari kupon;
@@ -319,6 +328,14 @@ class CheckoutController extends Controller
             // T06.9: gratis ongkir bila salah satu produk ditandai gratis ongkir.
             if ($hasFreeShippingItem) {
                 $freeShipping = true;
+            }
+
+            // Ongkir 0 hanya sah bila memang gratis; selain itu tarif gagal didapat.
+            $needsRate = $expeditionId || $expeditionServiceId || $this->shippingRate->isConfigured();
+            if ($needsRate && $shippingCost <= 0 && ! $freeShipping && ! $expedition?->is_free) {
+                throw ValidationException::withMessages([
+                    'expedition_id' => ['Tarif pengiriman belum tersedia. Pilih layanan lain atau coba lagi.'],
+                ]);
             }
 
             // T06.11(a): biaya kurir yang DITANGGUNG merchant (subsidi) dicatat sebelum di-nihilkan.

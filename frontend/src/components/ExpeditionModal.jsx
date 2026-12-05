@@ -70,10 +70,10 @@ export default function ExpeditionModal({
         <div className="mt-3 p-3 bg-neutral-100 border border-neutral-300 rounded-none flex items-center justify-between text-xs shrink-0">
           <div className="flex items-center gap-2 text-black font-sport font-bold uppercase">
             <Scale size={16} className="text-black shrink-0" />
-            <span>Total Bobot Paket: <strong>{totalWeight} kg</strong></span>
+            <span>Total Bobot Paket: <strong>{(totalWeight / 1000).toLocaleString('id-ID')} kg</strong></span>
           </div>
           <span className="text-[10px] text-black bg-white px-2 py-0.5 rounded-none font-sport font-black uppercase border border-neutral-300">
-            Dihitung {Math.ceil(totalWeight)} kg
+            Dihitung {Math.max(1, Math.ceil(totalWeight / 1000))} kg
           </span>
         </div>
 

@@ -42,7 +42,9 @@ pembayaran dipilih.
 \begin{flowsection}{Penanganan Error dan Kasus Khusus}
 \begin{itemize}
   \item Belum ada alamat $\rightarrow$ tombol bayar menahan proses; tambahkan alamat dahulu.
-  \item Tarif kurir gagal dimuat $\rightarrow$ coba ubah kurir/ulangi.
+  \item Tarif kurir gagal dimuat $\rightarrow$ tampil \emph{Tarif pengiriman belum
+        tersedia}; tombol bayar nonaktif dan server menolak pesanan tanpa tarif,
+        kecuali gratis ongkir.
   \item Keranjang berubah/stok habis saat checkout $\rightarrow$ validasi ulang di server.
 \end{itemize}
 \end{flowsection}

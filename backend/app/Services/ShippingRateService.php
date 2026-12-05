@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Expedition;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -325,7 +326,14 @@ class ShippingRateService
 
         $whitelist = (string) ($this->integrations->get('shipping.biteship_couriers') ?? '');
 
-        return trim($whitelist) !== '' ? trim($whitelist) : null;
+        if (trim($whitelist) !== '') {
+            return trim($whitelist);
+        }
+
+        // Biteship mewajibkan `couriers`: pakai ekspedisi aktif bila whitelist kosong.
+        $codes = Expedition::active()->pluck('code')->filter()->unique()->implode(',');
+
+        return $codes !== '' ? $codes : null;
     }
 
     /**

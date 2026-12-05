@@ -157,6 +157,8 @@ export default function CheckoutPage({
   // Tarif kurir live dari ShippingRateService (fallback ke daftar ekspedisi yang ada).
   const [shippingRates, setShippingRates] = useState([]);
   const [localServices, setLocalServices] = useState([]);
+  // true bila agregator aktif tetapi tidak memberi tarif: jangan pakai daftar fallback.
+  const [liveRateFailed, setLiveRateFailed] = useState(false);
 
   // Muat layanan kurir lokal (expedition_services) sebagai fallback (T06.5).
   useEffect(() => {
@@ -193,6 +195,8 @@ export default function CheckoutPage({
 
   // Active expeditions list with normalized cost and baseCost
   const activeExpeditions = useMemo(() => {
+    if (liveRateFailed) return [];
+
     const rawList = shippingRates.length > 0
       ? shippingRates
       : (localServices.length > 0
@@ -201,18 +205,19 @@ export default function CheckoutPage({
               ? availableExpeditions.filter(e => e.isActive)
               : []));
 
-    return rawList.map(e => {
-      const isFree = e.is_free !== undefined ? e.is_free : (e.cost === 0 || e.baseRate === 0);
-      const costVal = isFree ? 0 : Number(e.cost !== undefined ? e.cost : (e.baseRate || 0));
-      const baseCostVal = Number(e.baseCost !== undefined ? e.baseCost : (e.baseRate || 0));
-      return {
-        ...e,
-        is_free: isFree,
-        cost: costVal,
-        baseCost: baseCostVal,
-      };
-    });
-  }, [shippingRates, localServices, availableExpeditions]);
+    return rawList
+      .map(e => {
+        // Gratis hanya bila ditandai eksplisit; biaya 0 tanpa tanda berarti tarif tidak ada.
+        const isFree = Boolean(e.is_free);
+        return {
+          ...e,
+          is_free: isFree,
+          cost: isFree ? 0 : Number(e.cost ?? e.baseRate ?? 0),
+          baseCost: Number(e.baseCost ?? e.baseRate ?? 0),
+        };
+      })
+      .filter(e => e.is_free || e.cost > 0);
+  }, [liveRateFailed, shippingRates, localServices, availableExpeditions]);
 
   const [selectedExpedition, setSelectedExpedition] = useState(() => {
     if (availableExpeditions && availableExpeditions.length > 0) {
@@ -232,6 +237,15 @@ export default function CheckoutPage({
   });
 
   const [isExpeditionModalOpen, setIsExpeditionModalOpen] = useState(false);
+
+  const hasShippingRate = activeExpeditions.some((e) => e.id === selectedExpedition.id);
+
+  // Pilihan lama tidak ada di daftar tarif terbaru: pindah ke opsi pertama.
+  useEffect(() => {
+    if (!hasShippingRate && activeExpeditions.length > 0) {
+      setSelectedExpedition(activeExpeditions[0]);
+    }
+  }, [hasShippingRate, activeExpeditions]);
 
   // Total weight in grams (approx 400g per athletic product)
   const totalWeight = useMemo(() => {
@@ -288,7 +302,8 @@ export default function CheckoutPage({
           provider: rate.provider || null,
         }));
 
-        setShippingRates(mapped);
+        setShippingRates(mapped.filter((rate) => rate.cost > 0));
+        setLiveRateFailed(Boolean(res.configured) && !mapped.some((rate) => rate.cost > 0));
 
         if (mapped.length > 0) {
           setSelectedExpedition((prev) => (
@@ -296,7 +311,9 @@ export default function CheckoutPage({
           ));
         }
       } catch {
-        // Fallback: tetap gunakan daftar ekspedisi yang tersedia.
+        if (!active) return;
+        setShippingRates([]);
+        setLiveRateFailed(true);
       }
     })();
 
@@ -474,6 +491,11 @@ export default function CheckoutPage({
     if (!currentAddress) {
       setCheckoutError('Alamat pengiriman belum diatur. Tambahkan alamat terlebih dahulu.');
       handleOpenAddressForm();
+      return;
+    }
+
+    if (!hasShippingRate) {
+      setCheckoutError('Tarif pengiriman belum tersedia. Pesanan belum bisa dibuat.');
       return;
     }
 
@@ -799,6 +821,11 @@ export default function CheckoutPage({
                 </div>
 
                 {/* Selected Expedition Card */}
+                {!hasShippingRate ? (
+                  <div className="p-3.5 bg-rose-50 border-l-4 border-rose-600 rounded-none text-xs font-sport font-bold uppercase text-rose-800">
+                    Tarif pengiriman belum tersedia. Coba lagi nanti atau hubungi toko.
+                  </div>
+                ) : (
                 <div 
                   onClick={() => setIsExpeditionModalOpen(true)}
                   className="p-3.5 bg-white border border-neutral-300 shadow-2xs rounded-none cursor-pointer hover:bg-neutral-50 transition-all flex items-center justify-between"
@@ -836,6 +863,8 @@ export default function CheckoutPage({
                     <span className="text-[10px] text-neutral-500 font-sport font-bold uppercase block mt-0.5">Ubah</span>
                   </div>
                 </div>
+
+                )}
 
                 {/* Quick Selection Pills */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-xs no-scrollbar">
@@ -1078,7 +1107,7 @@ export default function CheckoutPage({
                       {formatRupiah(selectedExpedition.baseCost ?? selectedExpedition.baseRate ?? 0)}
                     </span>
                   ) : null}
-                  <span>{selectedExpedition.is_free ? 'Gratis' : formatRupiah(selectedExpedition.cost ?? selectedExpedition.baseRate ?? 0)}</span>
+                  <span>{!hasShippingRate ? 'Belum tersedia' : selectedExpedition.is_free ? 'Gratis' : formatRupiah(selectedExpedition.cost ?? selectedExpedition.baseRate ?? 0)}</span>
                 </span>
               </div>
 
@@ -1158,7 +1187,7 @@ export default function CheckoutPage({
               />
               <button
                 type="button"
-                disabled={isProcessing}
+                disabled={isProcessing || !hasShippingRate}
                 onClick={handlePayNow}
                 className="w-full py-4 px-4 bg-black hover:bg-neutral-800 disabled:opacity-50 text-white font-sport font-black text-sm uppercase tracking-wider rounded-none transition-colors cursor-pointer flex items-center justify-center gap-2 -skew-x-3 hover:skew-x-0"
               >
@@ -1200,7 +1229,7 @@ export default function CheckoutPage({
         </div>
         <button
           type="button"
-          disabled={isProcessing}
+          disabled={isProcessing || !hasShippingRate}
           onClick={handlePayNow}
           className="px-6 py-3 bg-black hover:bg-neutral-800 disabled:opacity-50 text-white font-sport font-black uppercase tracking-wider text-xs rounded-none transition-colors cursor-pointer flex items-center gap-1.5 -skew-x-3"
         >
