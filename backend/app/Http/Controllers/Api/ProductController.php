@@ -231,6 +231,9 @@ class ProductController extends Controller
             'stock' => 'nullable|integer|min:0',
             'stock_minimum' => 'nullable|integer|min:0',
             'weight' => 'nullable|integer|min:1',
+            'length_cm' => 'nullable|integer|min:1|max:1000',
+            'width_cm' => 'nullable|integer|min:1|max:1000',
+            'height_cm' => 'nullable|integer|min:1|max:1000',
             'warehouse_bin' => 'nullable|string|max:100',
             'image_url' => 'nullable|string',
             'status' => 'nullable|string|in:active,inactive,draft',
@@ -325,6 +328,9 @@ class ProductController extends Controller
             'stock_minimum' => $validated['stock_minimum'] ?? 5,
             'min_stock' => $validated['stock_minimum'] ?? 5,
             'weight' => $validated['weight'] ?? 500,
+            'length_cm' => $validated['length_cm'] ?? null,
+            'width_cm' => $validated['width_cm'] ?? null,
+            'height_cm' => $validated['height_cm'] ?? null,
             'warehouse_bin' => $validated['warehouse_bin'] ?? 'Gudang Utama',
             'image_url' => $finalImageUrl,
             'status' => $status,
@@ -491,6 +497,9 @@ class ProductController extends Controller
             'stock' => 'nullable|integer|min:0',
             'stock_minimum' => 'nullable|integer|min:0',
             'weight' => 'nullable|integer|min:1',
+            'length_cm' => 'nullable|integer|min:1|max:1000',
+            'width_cm' => 'nullable|integer|min:1|max:1000',
+            'height_cm' => 'nullable|integer|min:1|max:1000',
             'warehouse_bin' => 'nullable|string|max:100',
             'image_url' => 'nullable|string',
             'status' => 'nullable|string|in:active,inactive,draft',
@@ -556,6 +565,11 @@ class ProductController extends Controller
         }
         if (array_key_exists('weight', $validated)) {
             $product->weight = $validated['weight'];
+        }
+        foreach (['length_cm', 'width_cm', 'height_cm'] as $dimension) {
+            if (array_key_exists($dimension, $validated)) {
+                $product->{$dimension} = $validated[$dimension];
+            }
         }
         if (array_key_exists('warehouse_bin', $validated)) {
             $product->warehouse_bin = $validated['warehouse_bin'];

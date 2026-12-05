@@ -238,25 +238,24 @@ export default function CheckoutPage({
     return checkoutItems.reduce((acc, item) => acc + (item.weight || 400) * item.quantity, 0);
   }, [checkoutItems]);
 
-  // Berat & dimensi paket manual (D3: gram). Kosong = pakai total berat item otomatis.
-  const [packageWeight, setPackageWeight] = useState('');
-  const [packageLength, setPackageLength] = useState('');
-  const [packageWidth, setPackageWidth] = useState('');
-  const [packageHeight, setPackageHeight] = useState('');
-
-  const numericWeight = packageWeight === '' ? totalWeight : Number(packageWeight);
-  const weightValid = Number.isFinite(numericWeight) && numericWeight >= 1;
-  const weightError = weightValid ? '' : 'Berat paket minimal 1 gram.';
-  const dimensionError = [packageLength, packageWidth, packageHeight].some(
-    (value) => value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 1)
-  );
+  // Berat & dimensi paket ditentukan sistem dari data produk (pembeli tidak bisa mengubah).
+  // Dimensi otomatis: P & L terbesar, T ditumpuk per unit (sama dengan server).
+  const autoDimensions = useMemo(() => {
+    const measured = checkoutItems.filter((item) => item.length_cm && item.width_cm && item.height_cm);
+    if (measured.length === 0) return { length: '', width: '', height: '' };
+    return {
+      length: String(Math.max(...measured.map((item) => item.length_cm))),
+      width: String(Math.max(...measured.map((item) => item.width_cm))),
+      height: String(measured.reduce((acc, item) => acc + item.height_cm * item.quantity, 0)),
+    };
+  }, [checkoutItems]);
 
   // Muat tarif kurir live dari agregator berdasarkan kota tujuan & berat/dimensi paket.
   useEffect(() => {
     let active = true;
     const destination = currentAddress?.city;
 
-    if (!destination || !weightValid || dimensionError) {
+    if (!destination || totalWeight < 1) {
       return undefined;
     }
 
@@ -268,11 +267,11 @@ export default function CheckoutPage({
           subdistrictDestination: currentAddress?.subdistrict_code || undefined,
           destinationBiteshipAreaId: currentAddress?.biteship_area_id || undefined,
           destinationPostalCode: currentAddress?.postal_code || undefined,
-          weight: numericWeight,
+          weight: totalWeight,
           itemName: checkoutItems[0]?.name || undefined,
-          length: packageLength === '' ? undefined : Number(packageLength),
-          width: packageWidth === '' ? undefined : Number(packageWidth),
-          height: packageHeight === '' ? undefined : Number(packageHeight),
+          length: Number(autoDimensions.length) || undefined,
+          width: Number(autoDimensions.width) || undefined,
+          height: Number(autoDimensions.height) || undefined,
         });
         if (!active) return;
 
@@ -304,7 +303,7 @@ export default function CheckoutPage({
     return () => {
       active = false;
     };
-  }, [currentAddress?.city, currentAddress?.district_code, currentAddress?.subdistrict_code, numericWeight, packageLength, packageWidth, packageHeight, weightValid, dimensionError]);
+  }, [currentAddress?.city, currentAddress?.district_code, currentAddress?.subdistrict_code, totalWeight, autoDimensions]);
 
   // Payment Selection State
   const [selectedPaymentCategory, setSelectedPaymentCategory] = useState('Semua');
@@ -767,47 +766,20 @@ export default function CheckoutPage({
                   <span>Berat &amp; Dimensi Paket</span>
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <dl className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">
-                      Berat Total (gram) <span className="text-rose-500">*</span>
-                    </label>
-                    <TextInput
-                      type="number"
-                      value={packageWeight === '' ? String(totalWeight) : packageWeight}
-                      onChange={setPackageWeight}
-                      placeholder={String(totalWeight)}
-                      weight="mono"
-                    />
-                    <p className="text-[10px] text-neutral-500 mt-1 font-medium">
-                      Otomatis dari item: {totalWeight} gram. Ubah bila perlu.
-                    </p>
+                    <dt className="text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">Berat Total</dt>
+                    <dd className="text-xs sm:text-sm font-mono text-neutral-950">{totalWeight.toLocaleString('id-ID')} gram</dd>
                   </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">P (cm)</label>
-                      <TextInput type="number" value={packageLength} onChange={setPackageLength} placeholder="-" weight="mono" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">L (cm)</label>
-                      <TextInput type="number" value={packageWidth} onChange={setPackageWidth} placeholder="-" weight="mono" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">T (cm)</label>
-                      <TextInput type="number" value={packageHeight} onChange={setPackageHeight} placeholder="-" weight="mono" />
-                    </div>
+                  <div>
+                    <dt className="text-xs font-sport font-black uppercase tracking-wider text-neutral-900 mb-1.5">Dimensi (P × L × T)</dt>
+                    <dd className="text-xs sm:text-sm font-mono text-neutral-950">
+                      {autoDimensions.length
+                        ? `${autoDimensions.length} × ${autoDimensions.width} × ${autoDimensions.height} cm`
+                        : '-'}
+                    </dd>
                   </div>
-                </div>
-
-                {(weightError || dimensionError) && (
-                  <div className="p-4 bg-rose-50 border-l-4 border-rose-600 text-rose-800 rounded-none flex items-center gap-2">
-                    <AlertCircle size={16} className="text-rose-600 shrink-0" />
-                    <span className="text-xs font-sport font-bold uppercase">
-                      {weightError || 'Dimensi minimal 1 cm bila diisi.'}
-                    </span>
-                  </div>
-                )}
+                </dl>
               </div>
 
               {/* Courier Selection */}
@@ -1273,7 +1245,7 @@ export default function CheckoutPage({
         onClose={() => setIsExpeditionModalOpen(false)}
         selectedExpedition={selectedExpedition}
         onSelectExpedition={(exp) => setSelectedExpedition(exp)}
-        totalWeight={weightValid ? Math.max(1, Math.round(numericWeight)) : totalWeight}
+        totalWeight={totalWeight}
         expeditions={activeExpeditions}
       />
 

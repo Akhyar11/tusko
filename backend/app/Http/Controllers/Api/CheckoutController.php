@@ -232,6 +232,7 @@ class CheckoutController extends Controller
                 'destination_postal_code' => $postalCode,
                 'origin_biteship_area_id' => $originBiteshipAreaId,
                 'item_value' => (int) round($subtotal),
+                ...$this->packageDimensions($checkoutItemsData),
             ];
 
             if ($expeditionServiceId) {
@@ -736,5 +737,29 @@ class CheckoutController extends Controller
                 'recipient_email' => $recipientEmail,
             ],
         ]);
+    }
+
+    /**
+     * Dimensi paket gabungan (cm): panjang & lebar terbesar, tinggi ditumpuk per unit.
+     * Item tanpa dimensi lengkap diabaikan; tanpa data sama sekali = tidak dikirim.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array{length?: int, width?: int, height?: int}
+     */
+    private function packageDimensions(array $items): array
+    {
+        $measured = collect($items)->filter(fn (array $item) => $item['product']->length_cm
+            && $item['product']->width_cm
+            && $item['product']->height_cm);
+
+        if ($measured->isEmpty()) {
+            return [];
+        }
+
+        return [
+            'length' => (int) $measured->max(fn (array $item) => $item['product']->length_cm),
+            'width' => (int) $measured->max(fn (array $item) => $item['product']->width_cm),
+            'height' => (int) $measured->sum(fn (array $item) => $item['product']->height_cm * $item['quantity']),
+        ];
     }
 }

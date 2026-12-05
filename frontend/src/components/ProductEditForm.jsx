@@ -168,10 +168,10 @@ export default function ProductEditForm({
   const productWeightGrams = product.weight || 250;
   const [weightUnit, setWeightUnit] = useState('g');
   const [weightValue, setWeightValue] = useState(productWeightGrams.toString());
-  const [showDimensions, setShowDimensions] = useState(false);
-  const [dimLength, setDimLength] = useState('');
-  const [dimWidth, setDimWidth] = useState('');
-  const [dimHeight, setDimHeight] = useState('');
+  const [showDimensions, setShowDimensions] = useState(Boolean(product.length_cm || product.width_cm || product.height_cm));
+  const [dimLength, setDimLength] = useState(String(product.length_cm || ''));
+  const [dimWidth, setDimWidth] = useState(String(product.width_cm || ''));
+  const [dimHeight, setDimHeight] = useState(String(product.height_cm || ''));
 
   const weightGrams = useMemo(() => {
     const v = parseFloat(weightValue) || 0;
@@ -286,10 +286,10 @@ export default function ProductEditForm({
     setSku(product.sku || '');
     setWeightUnit('g');
     setWeightValue((product.weight || 250).toString());
-    setShowDimensions(false);
-    setDimLength('');
-    setDimWidth('');
-    setDimHeight('');
+    setShowDimensions(Boolean(product.length_cm || product.width_cm || product.height_cm));
+    setDimLength(String(product.length_cm || ''));
+    setDimWidth(String(product.width_cm || ''));
+    setDimHeight(String(product.height_cm || ''));
     setFreeShipping(Boolean(product.free_shipping));
     setIsOfficial(Boolean(product.is_official));
     setStatus(product.status || (product.active ? 'active' : 'inactive'));
@@ -587,6 +587,9 @@ export default function ProductEditForm({
       vendor_name: selectedVendor?.company_name || null,
       sku: sku.trim(),
       weight: weightGrams || 250,
+      length_cm: Math.round(Number(dimLength)) || null,
+      width_cm: Math.round(Number(dimWidth)) || null,
+      height_cm: Math.round(Number(dimHeight)) || null,
       free_shipping: freeShipping,
       is_official: isOfficial,
       status: targetStatus,
