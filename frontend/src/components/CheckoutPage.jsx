@@ -204,7 +204,7 @@ export default function CheckoutPage({
     return rawList.map(e => {
       const isFree = e.is_free !== undefined ? e.is_free : (e.cost === 0 || e.baseRate === 0);
       const costVal = isFree ? 0 : Number(e.cost !== undefined ? e.cost : (e.baseRate || 0));
-      const baseCostVal = Number(e.baseCost !== undefined ? e.baseCost : (e.baseRate || 15000));
+      const baseCostVal = Number(e.baseCost !== undefined ? e.baseCost : (e.baseRate || 0));
       return {
         ...e,
         is_free: isFree,
@@ -224,7 +224,7 @@ export default function CheckoutPage({
           ...active,
           is_free: isFree,
           cost: isFree ? 0 : Number(active.cost !== undefined ? active.cost : (active.baseRate || 0)),
-          baseCost: Number(active.baseCost !== undefined ? active.baseCost : (active.baseRate || 15000)),
+          baseCost: Number(active.baseCost !== undefined ? active.baseCost : (active.baseRate || 0)),
         };
       }
     }
@@ -435,7 +435,7 @@ export default function CheckoutPage({
   };
   const paymentFee = estimatePaymentFee(selectedPayment, totalItemPrice);
   const discountAmount = appliedCoupon?.discount_amount || 0;
-  const shippingSavings = selectedExpedition?.is_free ? Number(selectedExpedition?.baseCost ?? selectedExpedition?.baseRate ?? 15000) : 0;
+  const shippingSavings = selectedExpedition?.is_free ? Number(selectedExpedition?.baseCost ?? selectedExpedition?.baseRate ?? 0) : 0;
   const totalSavings = discountAmount + shippingSavings;
 
   const pointsDiscount = Math.min(Number(pointsToRedeem) || 0, availablePoints) * (Number(checkoutFees.points_redeem_value) || 1);

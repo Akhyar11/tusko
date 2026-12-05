@@ -27,7 +27,10 @@ Produk tersedia stoknya.
 
 \begin{flowsection}{Hasil yang Diharapkan}
 Item tampil dengan subtotal; total pembayaran terbarui saat item dipilih; stok
-divalidasi secara langsung dari data inventori server.
+divalidasi secara langsung dari data inventori server. Biaya pengiriman
+menampilkan label \textbf{Gratis Ongkir} (jika memenuhi syarat) atau
+\textbf{Dihitung saat checkout}, sedangkan \textbf{Biaya Layanan Aplikasi}
+diambil dinamis dari konfigurasi server.
 \end{flowsection}
 
 \shot{gambar/pelanggan/p10-2.png}{Item dipilih sehingga Total Pembayaran terhitung}{fig:p10-2}
@@ -41,8 +44,8 @@ divalidasi secara langsung dari data inventori server.
 \end{flowsection}
 
 \begin{flowsection}{Kaitan Modul}
-FE \texttt{CartPage.jsx}, \texttt{cartService.js}. BE \texttt{CartController}. Rute
-\texttt{/api/cart}, \texttt{/api/cart/items}, \texttt{/api/vouchers/validate}.
+FE \texttt{CartPage.jsx}, \texttt{cartService.js}, \texttt{checkoutService.js}. BE \texttt{CartController}, \texttt{CheckoutController}. Rute
+\texttt{/api/cart}, \texttt{/api/cart/items}, \texttt{/api/vouchers/validate}, \texttt{/api/checkout/config}.
 \end{flowsection}
 
 \docver{v1.0}{Sep 2026}

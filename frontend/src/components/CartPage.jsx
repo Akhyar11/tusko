@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Trash2, 
   Minus, 
@@ -50,6 +50,21 @@ export default function CartPage({
   const [appliedVoucher, setAppliedVoucher] = useState(() => initialVoucher || null);
   const [isApplyingPromo, setIsApplyingPromo] = useState(false);
   const [promoError, setPromoError] = useState('');
+  const [serviceFee, setServiceFee] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    checkoutService.getCheckoutConfig()
+      .then((cfg) => {
+        if (mounted) {
+          setServiceFee(Number(cfg?.service_fee) || 0);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Confirmation modal state for deleting items
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'single', item } | { type: 'bulk', ids, count }
@@ -100,8 +115,9 @@ export default function CartPage({
   const totalProductDiscount = Math.max(0, totalOriginalPrice - subtotal);
   const promoDiscount = appliedVoucher?.discount_amount ? Number(appliedVoucher.discount_amount) : 0;
   const isFreeShippingVoucher = Boolean(appliedVoucher?.free_shipping);
-  const estimatedShipping = selectedItems.length > 0 ? ((selectedItems.some(i => i.free_shipping) || isFreeShippingVoucher) ? 0 : 15000) : 0;
-  const grandTotal = Math.max(0, subtotal - promoDiscount + estimatedShipping);
+  const hasFreeShipping = selectedItems.length > 0 && (selectedItems.some(i => i.free_shipping) || isFreeShippingVoucher);
+  const appliedServiceFee = selectedItems.length > 0 ? serviceFee : 0;
+  const grandTotal = Math.max(0, subtotal - promoDiscount + appliedServiceFee);
 
   // Apply promo code via backend API
   const handleApplyPromo = async (e) => {
@@ -584,12 +600,16 @@ export default function CartPage({
                   <Truck size={13} className="text-neutral-500" />
                 </span>
                 <span className="font-sport font-bold text-black">
-                  {estimatedShipping === 0 ? (
+                  {selectedItems.length === 0 ? (
+                    formatRupiah(0)
+                  ) : hasFreeShipping ? (
                     <span className="text-black font-sport font-black bg-amber-400 px-2 py-0.5 rounded-none text-[10px] uppercase">
                       Gratis Ongkir
                     </span>
                   ) : (
-                    formatRupiah(estimatedShipping)
+                    <span className="text-xs font-medium text-neutral-500">
+                      Dihitung saat checkout
+                    </span>
                   )}
                 </span>
               </div>
@@ -597,7 +617,7 @@ export default function CartPage({
               <div className="flex justify-between items-center text-neutral-500 text-xs">
                 <span>Biaya Layanan Aplikasi</span>
                 <span className="font-sport font-bold text-neutral-700">
-                  {selectedItems.length > 0 ? formatRupiah(1000) : formatRupiah(0)}
+                  {formatRupiah(appliedServiceFee)}
                 </span>
               </div>
             </div>
@@ -617,7 +637,7 @@ export default function CartPage({
               <div>
                 <span className="text-[11px] font-sport font-bold uppercase text-neutral-500 block">Total Pembayaran:</span>
                 <span className="text-2xl sm:text-3xl font-sport font-black text-black tracking-tight">
-                  {formatRupiah(selectedItems.length > 0 ? grandTotal + 1000 : 0)}
+                  {formatRupiah(selectedItems.length > 0 ? grandTotal : 0)}
                 </span>
               </div>
             </div>
