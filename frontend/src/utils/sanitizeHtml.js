@@ -51,3 +51,17 @@ export function sanitizeHtml(html) {
   walk(root);
   return root.innerHTML;
 }
+
+/**
+ * Paragraf pertama sebagai teks polos, untuk cuplikan (mis. footer).
+ * Menerima HTML editor rich text maupun teks biasa.
+ */
+export function firstParagraphText(value) {
+  const raw = String(value || '').trim();
+  if (!isHtmlContent(raw)) return raw.split(/\n{2,}/)[0] || '';
+
+  const html = sanitizeHtml(raw).replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|h[1-6]|li|blockquote|pre)>/gi, '$&\n');
+  if (!html) return '';
+  const text = new window.DOMParser().parseFromString(html, 'text/html').body.textContent || '';
+  return text.split('\n').map((line) => line.trim()).find(Boolean) || '';
+}

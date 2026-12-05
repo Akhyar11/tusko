@@ -1,4 +1,5 @@
 import React from 'react';
+import { firstParagraphText } from '../utils/sanitizeHtml';
 
 export default function Footer({
   onSelectCategory = () => {},
@@ -10,7 +11,7 @@ export default function Footer({
 }) {
   const brandName = storeProfile?.legal_name || storeProfile?.name || 'Toko';
   const whatsapp = String(storeProfile?.whatsapp || '').replace(/\D/g, '');
-  const aboutExcerpt = String(storeProfile?.about_text || '').trim().split(/\n{2,}/)[0] || '';
+  const aboutExcerpt = firstParagraphText(storeProfile?.about_text);
   const returnDays = storeProfile?.return_window_days;
 
   const FALLBACK_PRIMARY = ['Sepatu Lari', 'Jersey Timnas', 'Celana Kompresi', 'Aksesoris Olahraga'];
