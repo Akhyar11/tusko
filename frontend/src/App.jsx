@@ -660,7 +660,14 @@ export default function App() {
   }, []);
   const [checkoutItems, setCheckoutItems] = useState([]);
   const [checkoutCoupon, setCheckoutCoupon] = useState(() => readStoredCheckoutCoupon());
-  const [myOrderRef, setMyOrderRef] = useState(null);
+  // Referensi pesanan disimpan agar halaman /orders/detail tetap terbuka setelah refresh.
+  const [myOrderRef, setMyOrderRef] = useState(() => {
+    try {
+      return localStorage.getItem('tusko_selected_my_order_ref') || null;
+    } catch {
+      return null;
+    }
+  });
   const [myOrderInitial, setMyOrderInitial] = useState(null);
   const [myOrderAutoPay, setMyOrderAutoPay] = useState(false);
   const [lastCompletedOrder, setLastCompletedOrder] = useState(null);
@@ -805,6 +812,19 @@ export default function App() {
         // backend offline or session expired
       });
   }, []);
+
+  // Sinkronisasi referensi pesanan (halaman detail pesanan saya) ke localStorage
+  useEffect(() => {
+    try {
+      if (myOrderRef) {
+        localStorage.setItem('tusko_selected_my_order_ref', String(myOrderRef));
+      } else {
+        localStorage.removeItem('tusko_selected_my_order_ref');
+      }
+    } catch {
+      // ignore
+    }
+  }, [myOrderRef]);
 
   // Sinkronisasi selectedProduct ke localStorage
   useEffect(() => {

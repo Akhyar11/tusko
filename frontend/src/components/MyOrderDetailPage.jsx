@@ -61,7 +61,11 @@ export default function MyOrderDetailPage({
   const ref = orderRef || initialOrder?.order_number || initialOrder?.id || null;
 
   const load = useCallback(async () => {
-    if (!ref) return;
+    if (!ref) {
+      // Tanpa referensi pesanan (mis. URL dibuka langsung): jangan macet di skeleton.
+      setIsLoading(false);
+      return;
+    }
     try {
       const data = await orderService.getOrder(ref);
       setOrder(data);
