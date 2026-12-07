@@ -4,19 +4,23 @@
 \flowmeta{A10}{Fulfillment: Pickup, Resi dan Label}{Admin}
 
 \begin{flowsection}{Tujuan}
-Membuat pengiriman, booking pickup, mencetak label resi, dan melacak paket.
+Melakukan booking pickup kurir lewat Biteship, mencetak label resi, dan melacak paket.
 \end{flowsection}
 
 \begin{flowsection}{Prasyarat}
-Login sebagai admin dengan peran yang memiliki akses modul ini.
+Login sebagai admin dengan peran yang memiliki akses modul ini. API key Biteship sudah
+dikonfigurasi di Pengaturan Integrasi, dan pesanan sudah dibayar.
 \end{flowsection}
 
 \begin{flowsection}{Langkah}
 \begin{enumerate}
-  \item Dari detail pesanan, buat pengiriman (pilih kurir/layanan).
-  \item Booking pickup ke kurir.
-  \item Cetak label resi (termal) berisi barcode.
-  \item Status pengiriman disinkronkan berkala.
+  \item Buka detail pesanan, lalu klik tombol ikon \textbf{Booking Pickup Kurir}. Sistem membuat
+        order pengiriman di Biteship memakai kurir dan layanan yang dipilih pembeli.
+  \item Nomor resi berasal dari kurir. Bila belum dialokasikan, resi menyusul otomatis dari
+        notifikasi Biteship. Sistem tidak membuat nomor resi sendiri.
+  \item Setelah resi tersedia, klik \textbf{Cetak Label Resi} (termal 100x150 mm, barcode Code128).
+        Sebelum ada resi, tombol cetak nonaktif.
+  \item Status pengiriman disinkronkan dari Biteship.
 \end{enumerate}
 \end{flowsection}
 
@@ -28,7 +32,11 @@ Pesanan terkirim dengan nomor resi yang dapat dilacak pelanggan.
 
 \begin{flowsection}{Penanganan Error dan Kasus Khusus}
 \begin{itemize}
+  \item Biteship belum dikonfigurasi: muncul pesan yang meminta admin mengisi API key Biteship
+        di Pengaturan Integrasi; tidak ada pengiriman maupun resi yang dibuat.
   \item Gagal booking bila data alamat/kurir tidak lengkap.
+  \item Resi kurir yang diperoleh di luar sistem dapat diisi manual saat mengubah status menjadi
+        dikirim.
 \end{itemize}
 \end{flowsection}
 
@@ -41,4 +49,4 @@ Pesanan terkirim dengan nomor resi yang dapat dilacak pelanggan.
 \end{itemize}
 \end{flowsection}
 
-\docver{v1.0}{Sep 2026}
+\docver{v1.1}{Des 2026}

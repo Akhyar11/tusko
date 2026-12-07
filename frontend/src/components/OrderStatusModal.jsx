@@ -72,7 +72,7 @@ export default function OrderStatusModal({
     { 
       id: 'shipped', 
       label: 'Sedang Dikirim Kurir', 
-      desc: 'Paket diserahkan ke kurir KiriminAja & resi aktif.',
+      desc: 'Paket diserahkan ke kurir & resi aktif.',
       icon: Truck,
       color: 'text-purple-900',
       bg: 'bg-purple-50',
@@ -233,7 +233,7 @@ export default function OrderStatusModal({
                 className="uppercase"
               />
               <p className="text-[10px] text-neutral-600">
-                Ekspedisi: <strong>{order.expedition?.name || order.expedition_name || 'J&T Express (KiriminAja)'}</strong>
+                Ekspedisi: <strong>{order.expedition?.name || order.expedition_name || 'Kurir'}</strong>
               </p>
             </div>
           )}

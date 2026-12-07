@@ -54,7 +54,6 @@ export default function OrderDetailPage({
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isPrintReceiptModalOpen, setIsPrintReceiptModalOpen] = useState(false);
   const [isPrintInvoiceModalOpen, setIsPrintInvoiceModalOpen] = useState(false);
-  const [isBookingPickup, setIsBookingPickup] = useState(false);
   const [isCreatingBiteshipShipment, setIsCreatingBiteshipShipment] = useState(false);
   const [customerAction, setCustomerAction] = useState(null);
   const [customerActionSubmitting, setCustomerActionSubmitting] = useState(false);
@@ -105,7 +104,7 @@ export default function OrderDetailPage({
 
   const invoice = order.order_number || order.invoice_number || 'INV/20260907/TK/000000';
   const trackingNumber = order.expedition?.tracking_number || order.tracking_number;
-  const expeditionName = order.expedition?.name || order.expedition_name || 'J&T Express (KiriminAja)';
+  const expeditionName = order.expedition?.name || order.expedition_name || 'Kurir';
   const expeditionService = order.expedition?.service || order.expedition_service || 'Reguler';
   const expeditionEtd = order.expedition?.etd || order.expedition_etd || '2-3 hari';
   const address = order.address || {};
@@ -159,7 +158,7 @@ export default function OrderDetailPage({
       case 'processing':
         return {
           title: 'Terbayar — Siap Diproses Gudang',
-          description: 'Pembayaran telah terverifikasi. Siapkan barang dari rak gudang dan lakukan booking pickup kurir KiriminAja.',
+          description: 'Pembayaran telah terverifikasi. Siapkan barang dari rak gudang dan lakukan booking pickup kurir.',
           color: 'text-blue-900',
           bg: 'bg-blue-50',
           border: 'border-blue-300',
@@ -216,31 +215,7 @@ export default function OrderDetailPage({
     }
   };
 
-  // T10.2: booking pickup kurir via API (membuat shipment + nomor resi).
-  const handleBookingPickup = async () => {
-    const idOrNumber = order.order_number || order.id;
-    if (!idOrNumber) return;
-
-    setIsBookingPickup(true);
-    try {
-      const result = await orderService.bookPickup(idOrNumber);
-      const waybill = result?.waybill_number || trackingNumber;
-
-      setOrder((prev) => ({
-        ...prev,
-        tracking_number: waybill,
-        expedition: { ...(prev.expedition || {}), tracking_number: waybill },
-      }));
-
-      onShowToast(`Pickup berhasil di-booking. No. Resi: ${waybill}`);
-    } catch (err) {
-      onShowToast(err?.message || 'Gagal booking pickup kurir.', { type: 'error' });
-    } finally {
-      setIsBookingPickup(false);
-    }
-  };
-
-  // T40.7: buat order pengiriman Biteship (resi + label) dari OrderDetail.
+  // T40.7: satu-satunya booking pickup — membuat order pengiriman di Biteship (resi dari kurir).
   const handleCreateBiteshipShipment = async () => {
     const idOrNumber = order.order_number || order.id;
     if (!idOrNumber) return;
@@ -249,7 +224,7 @@ export default function OrderDetailPage({
     try {
       const result = await checkoutService.createBiteshipShipment(idOrNumber);
       const data = result?.data || {};
-      const waybill = data.waybill_number || trackingNumber;
+      const waybill = data.waybill_number || '';
 
       setOrder((prev) => ({
         ...prev,
@@ -257,9 +232,9 @@ export default function OrderDetailPage({
         expedition: { ...(prev.expedition || {}), tracking_number: waybill },
       }));
 
-      onShowToast(`Order Biteship dibuat. Resi: ${waybill}`);
+      onShowToast(result?.message || 'Order pengiriman Biteship dibuat.');
     } catch (err) {
-      onShowToast(err?.message || 'Gagal membuat order pengiriman Biteship.', { type: 'error' });
+      onShowToast(err?.message || 'Gagal booking pickup kurir.', { type: 'error' });
     } finally {
       setIsCreatingBiteshipShipment(false);
     }
@@ -300,21 +275,12 @@ export default function OrderDetailPage({
         </div>
 
         <div className="flex items-center gap-2">
-          {(order.status === 'paid' || order.status === 'processing') && (
-            <IconButton
-              icon={Send}
-              onClick={handleBookingPickup}
-              title="Booking Pickup Kurir"
-              variant="primary"
-              disabled={isBookingPickup}
-            />
-          )}
           {['paid', 'processing', 'shipped'].includes(order.status) && (
             <IconButton
-              icon={Truck}
+              icon={Send}
               onClick={handleCreateBiteshipShipment}
-              title="Buat Pengiriman Biteship"
-              variant="secondary"
+              title="Booking Pickup Kurir"
+              variant="primary"
               disabled={isCreatingBiteshipShipment}
             />
           )}
@@ -687,7 +653,7 @@ export default function OrderDetailPage({
                 </div>
                 <div>
                   <h3 className="font-sport font-black text-sm uppercase text-neutral-950">
-                    Pelacakan Live KiriminAja
+                    Pelacakan Pengiriman
                   </h3>
                   <p className="text-[11px] text-neutral-500 font-mono">
                     {trackingNumber}

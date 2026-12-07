@@ -688,6 +688,11 @@ T10. Fulfillment & Pengiriman (Pickup, Label Termal, Tracking) ...... [PARTIAL] 
            "BELUM ADA RESI" + tombol cetak/unduh nonaktif sampai booking pickup. Barcode dekoratif
            diganti Code128 asli dari nomor resi (`atoms/Barcode.jsx`, dep `jsbarcode`); terbukti terbaca
            `zbarimg` = nomor resi. Tanpa resi, barcode tidak dirender. [OWNER:A2]
+    T10.9 [DONE] SATU TOMBOL BOOKING PICKUP = BITESHIP, TANPA RESI LOKAL: hapus `POST /orders/{id}/book-pickup`
+           (resi karangan `RESI/...`) dan tombol truk ganda; `generate-receipt` tidak lagi mengarang resi
+           (422); belum dikonfigurasi -> pesan minta konfigurasi API key Biteship. Resi hanya dari kurir
+           (boleh kosong sampai webhook; migrasi `shipments.waybill_number` nullable); resi lokal lama
+           diganti/dibuang saat booking Biteship. [OWNER:A2]
 
 T11. Akun Member & Buku Alamat GPS (Leaflet) + Riwayat Poin ......... [DONE]  [OWNER:A1]
   DB: users, shipping_addresses, loyalty_points_ledger.

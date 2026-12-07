@@ -148,4 +148,45 @@ class BiteshipOrderCreationTest extends TestCase
 
         $this->postJson("/api/admin/orders/{$order->id}/shipment")->assertStatus(403);
     }
+
+    public function test_booking_without_configuration_asks_to_configure_and_creates_no_waybill(): void
+    {
+        $this->actingAsAdmin();
+        $order = $this->makeOrder();
+
+        $response = $this->postJson("/api/admin/orders/{$order->id}/shipment")->assertStatus(422);
+
+        $this->assertStringContainsString('belum dikonfigurasi', $response->json('message'));
+        $this->assertStringContainsString('konfigurasi API key Biteship', $response->json('message'));
+        $this->assertDatabaseMissing('shipments', ['order_id' => $order->id]);
+        $this->assertEmpty($order->fresh()->tracking_number);
+    }
+
+    public function test_booking_without_courier_waybill_leaves_it_empty_and_replaces_legacy_local_one(): void
+    {
+        $this->configureBiteship();
+        $this->actingAsAdmin();
+        $order = $this->makeOrder();
+        $order->forceFill(['tracking_number' => 'RESI/07122026/001'])->save();
+        \App\Models\Shipment::create([
+            'order_id' => $order->id,
+            'waybill_number' => 'RESI/07122026/001',
+            'status' => 'manifested',
+        ]);
+
+        Http::fake([
+            'https://api.biteship.test/v1/orders' => Http::response([
+                'success' => true,
+                'id' => 'bsh_order_999',
+                'status' => 'confirmed',
+            ], 200),
+        ]);
+
+        $this->postJson("/api/admin/orders/{$order->id}/shipment")
+            ->assertStatus(201)
+            ->assertJsonPath('data.waybill_number', null);
+
+        $this->assertEmpty($order->fresh()->tracking_number);
+        $this->assertDatabaseHas('shipments', ['order_id' => $order->id, 'provider_order_id' => 'bsh_order_999', 'waybill_number' => null]);
+    }
 }

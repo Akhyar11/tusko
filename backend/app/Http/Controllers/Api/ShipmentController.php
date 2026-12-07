@@ -74,7 +74,7 @@ class ShipmentController extends Controller
         if (! $biteship->isConfigured()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Integrasi Biteship belum dikonfigurasi admin.',
+                'message' => 'Biteship belum dikonfigurasi. Silakan konfigurasi API key Biteship di Pengaturan Integrasi, lalu booking ulang.',
             ], 422);
         }
 
@@ -99,7 +99,9 @@ class ShipmentController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "Order pengiriman Biteship dibuat. Resi: {$shipment->waybill_number}.",
+            'message' => $shipment->waybill_number
+                ? "Order pengiriman Biteship dibuat. Resi: {$shipment->waybill_number}."
+                : 'Order pengiriman Biteship dibuat. Nomor resi menyusul dari kurir.',
             'data' => [
                 'shipment_id' => $shipment->id,
                 'provider' => $shipment->provider,

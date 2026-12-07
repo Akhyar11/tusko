@@ -57,11 +57,10 @@ class BiteshipOrderService
             $shipment = Shipment::where('order_id', $order->id)->lockForUpdate()->first()
                 ?? new Shipment(['order_id' => $order->id]);
 
+            // Resi HANYA dari kurir. Bila belum dialokasikan, dibiarkan kosong dan menyusul via
+            // webhook `order.waybill_id`. Resi lokal lama (`RESI/...`) dibuang.
             $waybill = $response['courier_waybill_id'] ?? null;
-
-            if (empty($waybill) && empty($shipment->waybill_number)) {
-                $waybill = IdentityCodeService::generate(Shipment::class, 'RESI', 'waybill_number');
-            }
+            $legacyLocal = Shipment::isLocalWaybill($shipment->waybill_number) ? $shipment->waybill_number : null;
 
             $shipment->fill([
                 'expedition_service_id' => $shipment->expedition_service_id ?? $order->expedition_service_id,
@@ -75,13 +74,13 @@ class BiteshipOrderService
                 'courier_company' => $response['courier_company'] ?? null,
                 'courier_type' => $response['courier_type'] ?? null,
                 'provider_payload' => $response,
-                'waybill_number' => $response['courier_waybill_id'] ?? $shipment->waybill_number ?? $waybill,
+                'waybill_number' => $waybill ?? ($legacyLocal ? null : $shipment->waybill_number),
                 'status' => $shipment->status ?? 'manifested',
                 'pickup_time' => $shipment->pickup_time ?? now(),
             ]);
             $shipment->save();
 
-            if (empty($order->tracking_number)) {
+            if (empty($order->tracking_number) || Shipment::isLocalWaybill($order->tracking_number)) {
                 $order->forceFill(['tracking_number' => $shipment->waybill_number])->save();
             }
 

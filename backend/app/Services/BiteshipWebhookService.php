@@ -131,7 +131,7 @@ class BiteshipWebhookService
 
         $order = $shipment->order;
 
-        if ($order && empty($order->tracking_number)) {
+        if ($order && (empty($order->tracking_number) || Shipment::isLocalWaybill($order->tracking_number))) {
             $order->forceFill(['tracking_number' => (string) $waybill])->save();
         }
     }

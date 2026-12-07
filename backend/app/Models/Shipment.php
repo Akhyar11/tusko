@@ -51,4 +51,12 @@ class Shipment extends Model
     {
         return $this->hasMany(ShipmentTracking::class);
     }
+
+    /**
+     * Resi karangan dari booking lokal versi lama (`RESI/ddmmyyyy/nnn`) — bukan resi kurir.
+     */
+    public static function isLocalWaybill(?string $waybill): bool
+    {
+        return (bool) preg_match('#^RESI/\d{8}/\d+$#', (string) $waybill);
+    }
 }

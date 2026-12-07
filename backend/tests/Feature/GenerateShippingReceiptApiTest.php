@@ -57,7 +57,13 @@ class GenerateShippingReceiptApiTest extends TestCase
             'subtotal' => 250000,
         ]);
 
+        // Tanpa resi dari kurir, sistem tidak boleh mengarang nomor resi.
+        $this->postJson("/api/orders/{$order->id}/generate-receipt", ['auto_ship' => true])
+            ->assertStatus(422);
+        $this->assertEmpty($order->fresh()->tracking_number);
+
         $response = $this->postJson("/api/orders/{$order->id}/generate-receipt", [
+            'tracking_number' => 'JNE-0012345678',
             'auto_ship' => true,
         ]);
 
