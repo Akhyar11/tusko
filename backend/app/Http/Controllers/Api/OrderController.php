@@ -27,10 +27,15 @@ class OrderController extends Controller
         $query = Order::with(['items', 'shippingAddress', 'expedition']);
 
         // 1. Scoping by User / Guest Session
-        if ($user && (! $user->role || $user->role !== 'admin')) {
+        $isAdmin = $user && app(\App\Services\MenuService::class)->isAdmin($user);
+
+        if ($user && ! $isAdmin) {
             $query->where('user_id', $user->id);
         } elseif ($request->filled('session_id')) {
             $query->where('guest_session_id', $request->query('session_id'));
+        } elseif (! $isAdmin) {
+            // Tamu tanpa sesi tidak boleh melihat pesanan siapa pun.
+            $query->whereRaw('1 = 0');
         }
 
         // Base query for counting status tabs before applying status filter

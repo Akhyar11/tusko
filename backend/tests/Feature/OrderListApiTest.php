@@ -13,6 +13,13 @@ class OrderListApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_list_orders_with_status_counts(): void
     {
         Order::create([

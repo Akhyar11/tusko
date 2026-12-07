@@ -118,9 +118,15 @@ Route::prefix('orders')->middleware('auth.optional')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\OrderController::class, 'index']);
     Route::get('/track/{orderNumber}', [\App\Http\Controllers\Api\OrderController::class, 'trackGuestOrder'])->where('orderNumber', '.*');
     Route::get('/{idOrOrderNumber}/tracking', [\App\Http\Controllers\Api\ShipmentController::class, 'tracking'])->where('idOrOrderNumber', '.*');
-    Route::post('/{idOrOrderNumber}/generate-receipt', [\App\Http\Controllers\Api\OrderController::class, 'generateReceipt'])->where('idOrOrderNumber', '.*');
     Route::get('/{idOrOrderNumber}/receipt', [\App\Http\Controllers\Api\OrderController::class, 'getReceipt'])->where('idOrOrderNumber', '.*');
-    Route::match(['put', 'patch'], '/{idOrOrderNumber}/status', [\App\Http\Controllers\Api\OrderController::class, 'updateStatus'])->where('idOrOrderNumber', '.*');
+    // Aksi operasional pesanan (status, pembayaran manual, resi, email) KHUSUS admin.
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::post('/{idOrOrderNumber}/generate-receipt', [\App\Http\Controllers\Api\OrderController::class, 'generateReceipt'])->where('idOrOrderNumber', '.*');
+        Route::match(['put', 'patch'], '/{idOrOrderNumber}/status', [\App\Http\Controllers\Api\OrderController::class, 'updateStatus'])->where('idOrOrderNumber', '.*');
+        Route::post('/{idOrOrderNumber}/approve-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'approve'])->where('idOrOrderNumber', '.*');
+        Route::post('/{idOrOrderNumber}/reject-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'reject'])->where('idOrOrderNumber', '.*');
+        Route::post('/{idOrOrderNumber}/send-status-email', [\App\Http\Controllers\Api\OrderController::class, 'sendStatusEmail'])->where('idOrOrderNumber', '.*');
+    });
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{idOrOrderNumber}/cancel', [\App\Http\Controllers\Api\OrderController::class, 'cancel'])->where('idOrOrderNumber', '.*');
         Route::post('/{idOrOrderNumber}/complete', [\App\Http\Controllers\Api\OrderController::class, 'complete'])->where('idOrOrderNumber', '.*');
@@ -128,10 +134,7 @@ Route::prefix('orders')->middleware('auth.optional')->group(function () {
     Route::post('/{idOrOrderNumber}/snap-token', [\App\Http\Controllers\Api\CheckoutController::class, 'snapToken'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/sync-payment', [\App\Http\Controllers\Api\CheckoutController::class, 'syncPayment'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/confirm-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'confirm'])->where('idOrOrderNumber', '.*');
-    Route::post('/{idOrOrderNumber}/approve-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'approve'])->where('idOrOrderNumber', '.*');
-    Route::post('/{idOrOrderNumber}/reject-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'reject'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/send-confirmation-email', [\App\Http\Controllers\Api\CheckoutController::class, 'sendConfirmationEmail'])->where('idOrOrderNumber', '.*');
-    Route::post('/{idOrOrderNumber}/send-status-email', [\App\Http\Controllers\Api\OrderController::class, 'sendStatusEmail'])->where('idOrOrderNumber', '.*');
     Route::get('/{idOrOrderNumber}', [\App\Http\Controllers\Api\OrderController::class, 'show'])->where('idOrOrderNumber', '.*');
 });
 

@@ -11,6 +11,13 @@ class AutomaticTransactionOnOrderStatusTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_creates_income_transaction_when_order_marked_as_paid(): void
     {
         $order = Order::create([

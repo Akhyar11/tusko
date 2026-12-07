@@ -13,6 +13,13 @@ class ManualPaymentConfirmationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_manual_bank_accounts_are_empty_when_not_configured(): void
     {
         $this->getJson('/api/payment-methods/manual-banks')

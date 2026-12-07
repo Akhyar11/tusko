@@ -13,6 +13,13 @@ class GenerateShippingReceiptApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_generate_shipping_receipt_with_auto_generated_tracking_number(): void
     {
         $category = Category::create([

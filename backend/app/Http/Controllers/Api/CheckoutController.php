@@ -740,6 +740,8 @@ class CheckoutController extends Controller
             ->whereIdOrCode($idOrOrderNumber)
             ->firstOrFail();
 
+        $this->ensureOrderAccess($request, $order);
+
         $recipientEmail = $request->input('email') ?: $order->user?->email;
 
         if (! $recipientEmail) {

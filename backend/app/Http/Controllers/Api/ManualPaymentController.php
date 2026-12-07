@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\AuthorizesOrderAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfirmManualPaymentRequest;
 use App\Http\Resources\OrderResource;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ManualPaymentController extends Controller
 {
+    use AuthorizesOrderAccess;
+
     /**
      * Get list of destination bank accounts for manual bank transfer.
      */
@@ -41,6 +44,9 @@ class ManualPaymentController extends Controller
         $order = Order::with('items')
             ->whereIdOrCode($idOrOrderNumber)
             ->firstOrFail();
+
+        // Hanya pemilik pesanan (atau admin) yang boleh mengirim bukti bayar.
+        $this->ensureOrderAccess($request, $order);
 
         // Store proof file
         $file = $request->file('payment_proof');

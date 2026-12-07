@@ -53,4 +53,14 @@ Daftar lengkap rute dapat dilihat pada \texttt{backend/routes/api.php}. Seluruh
 respons berformat JSON dengan pembungkus \texttt{data}/\texttt{meta}.
 \end{flowsection}
 
+\begin{flowsection}{Hak Akses Endpoint Pesanan}
+\begin{itemize}
+  \item Khusus admin (wajib login): ubah status, buat resi, setujui/tolak pembayaran manual, dan
+        kirim email status.
+  \item Pemilik pesanan atau admin: detail, bukti bayar, token Snap, sinkron pembayaran, dan email
+        konfirmasi. Tamu membuktikan kepemilikan dengan \texttt{session\_id}.
+  \item Daftar pesanan: admin melihat semua, pelanggan melihat miliknya, tamu hanya pesanan sesinya.
+\end{itemize}
+\end{flowsection}
+
 \docver{v1.0}{Sep 2026}

@@ -16,6 +16,13 @@ class OrderStatusEmailNotificationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_updating_order_status_to_shipped_sends_notification_email(): void
     {
         Mail::fake();

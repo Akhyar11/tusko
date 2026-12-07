@@ -19,6 +19,8 @@ class ManualTransactionJournalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Aksi operasional pesanan khusus admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
         $this->seed(MasterReferenceSeeder::class);
     }
 

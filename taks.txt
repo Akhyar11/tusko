@@ -1326,6 +1326,13 @@ T35. Hardening (Keamanan, Performa, Observabilitas, CI) ............ [PARTIAL]  
            backoff 1.5s→4s→8s (maks 4 percobaan). Pesan error jaringan diperjelas
            ("server sedang bangun/koneksi terputus"). Terverifikasi via failure-injection
            502 → request diulang lalu sukses. [OWNER:A1]
+    T35.12 [DONE] TUTUP CELAH ENDPOINT PESANAN: status, generate-receipt, approve/reject-payment,
+            send-status-email dulu bisa dipakai TANPA LOGIN (tamu dapat menandai lunas) -> kini
+            `auth:sanctum` + `admin`. `GET /orders` tamu tanpa sesi tidak lagi mengembalikan semua
+            pesanan; confirm-payment & send-confirmation-email wajib pemilik/admin.
+            Test `OrderEndpointAuthorizationTest`. [OWNER:A2]
+    T35.13 [TODO] KRITIS: rute admin lain (transaksi, rekening/transfer, produk, kategori, stok, PO,
+            vendor, tagihan, gudang, template, upload, ekspedisi, bank, COA) masih TANPA autentikasi.
 
 T36. Pengaturan Sistem Terpusat (Admin Settings Hub) ............... [DONE]  [OWNER:A2]
   Fitur: satu halaman admin "Pengaturan Sistem" tempat Admin mengelola SELURUH

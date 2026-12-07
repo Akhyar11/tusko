@@ -76,6 +76,8 @@ export const checkoutService = {
    * Kirim konfirmasi transfer manual + bukti (multipart) — T07.2.
    */
   async confirmManualPayment(orderRef, formData) {
+    // session_id membuktikan kepemilikan pesanan untuk tamu (backend mengabaikannya bila login).
+    formData.append('session_id', getCartSessionId());
     return await apiClient.post(`/api/orders/${orderPath(orderRef)}/confirm-payment`, formData);
   },
 
@@ -147,7 +149,7 @@ export const checkoutService = {
    * Snap murni: buat/ambil Snap token (+ client key & URL snap.js) untuk membuka popup Midtrans.
    */
   async createSnapToken(idOrOrderNumber) {
-    const response = await apiClient.post(`/api/orders/${orderPath(idOrOrderNumber)}/snap-token`);
+    const response = await apiClient.post(`/api/orders/${orderPath(idOrOrderNumber)}/snap-token`, { session_id: getCartSessionId() });
     return response.data;
   },
 
@@ -155,7 +157,7 @@ export const checkoutService = {
    * T07.10: rekonsiliasi status pembayaran dari Midtrans (Cek Status).
    */
   async syncPaymentStatus(idOrOrderNumber) {
-    const response = await apiClient.post(`/api/orders/${orderPath(idOrOrderNumber)}/sync-payment`);
+    const response = await apiClient.post(`/api/orders/${orderPath(idOrOrderNumber)}/sync-payment`, { session_id: getCartSessionId() });
     return response.data;
   },
 
