@@ -6,7 +6,7 @@ import {
   Truck, 
   Package, 
   QrCode, 
-  Barcode, 
+
   Copy, 
   Check, 
   ShieldCheck, 
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { formatRupiah } from '../utils/formatters';
 import { printElement } from '../utils/printElement';
+import Barcode from './atoms/Barcode';
 
 export default function PrintReceiptModal({
   isOpen = false,
@@ -167,16 +168,12 @@ export default function PrintReceiptModal({
 
             {/* Barcode & Tracking Number Area */}
             <div className="py-2.5 border-b-2 border-black flex flex-col items-center justify-center text-center space-y-1.5 bg-neutral-50 rounded-none">
-              {/* Simulasi Garis Barcode Thermal */}
-              <div className="w-full max-w-[300px] h-14 flex items-stretch justify-center gap-[2px] px-2">
-                {[3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3, 1, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 2, 3, 1, 2].map((w, i) => (
-                  <div 
-                    key={i} 
-                    className="bg-black h-full" 
-                    style={{ width: `${w * 1.8}px` }}
-                  />
-                ))}
-              </div>
+              {/* Barcode Code128 asli dari nomor resi (hanya bila resi sudah ada) */}
+              {hasTracking && (
+                <div className="w-full max-w-[300px] px-2">
+                  <Barcode value={realTrackingNumber} height={56} />
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <span className="font-mono font-black text-base tracking-widest text-black">
