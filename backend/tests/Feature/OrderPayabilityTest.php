@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\IntegrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
@@ -23,17 +22,10 @@ class OrderPayabilityTest extends TestCase
     {
         $integrations = app(IntegrationService::class);
         $integrations->set('payment.midtrans_server_key', 'SB-Mid-server-TEST', 'payment', true);
-        $integrations->set('payment.midtrans_api_url', 'https://midtrans.test', 'payment');
+        $integrations->set('payment.snap_api_url', 'https://midtrans.test', 'payment');
 
         Http::fake([
-            'midtrans.test/*' => Http::response([
-                'transaction_id' => 'trx-1',
-                'order_id' => 'x',
-                'gross_amount' => '100000.00',
-                'payment_type' => 'bank_transfer',
-                'transaction_status' => 'pending',
-                'va_numbers' => [['bank' => 'bca', 'va_number' => '12345678901']],
-            ], 200),
+            'midtrans.test/snap/v1/transactions' => Http::response(['token' => 'snap-token-x', 'redirect_url' => 'https://midtrans.test/r'], 201),
         ]);
     }
 
@@ -54,7 +46,7 @@ class OrderPayabilityTest extends TestCase
         $order = $this->makeOrder(['user_id' => $user->id]);
 
         $this->actingAs($user)
-            ->postJson("/api/orders/{$order->order_number}/charge", ['payment_method' => 'bca_va'])
+            ->postJson("/api/orders/{$order->order_number}/snap-token", [])
             ->assertOk();
     }
 
@@ -69,7 +61,7 @@ class OrderPayabilityTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson("/api/orders/{$order->order_number}/charge", ['payment_method' => 'bca_va'])
+            ->postJson("/api/orders/{$order->order_number}/snap-token", [])
             ->assertStatus(422)
             ->assertJsonValidationErrors('order');
     }
@@ -85,7 +77,7 @@ class OrderPayabilityTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson("/api/orders/{$order->order_number}/charge", ['payment_method' => 'bca_va'])
+            ->postJson("/api/orders/{$order->order_number}/snap-token", [])
             ->assertStatus(422)
             ->assertJsonValidationErrors('order');
     }
@@ -100,46 +92,31 @@ class OrderPayabilityTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->postJson("/api/orders/{$order->order_number}/charge", ['payment_method' => 'bca_va'])
+            ->postJson("/api/orders/{$order->order_number}/snap-token", [])
             ->assertStatus(422)
             ->assertJsonValidationErrors('order');
     }
 
-    public function test_charge_sets_payment_expiry_from_midtrans_expiry_time(): void
+    public function test_snap_token_sets_payment_expiry_from_configured_hours(): void
     {
-        $integrations = app(IntegrationService::class);
-        $integrations->set('payment.midtrans_server_key', 'SB-Mid-server-TEST', 'payment', true);
-        $integrations->set('payment.midtrans_api_url', 'https://midtrans.test', 'payment');
-
-        $expiry = Carbon::now('Asia/Jakarta')->addHours(3)->format('Y-m-d H:i:s');
-
-        Http::fake([
-            'midtrans.test/*' => Http::response([
-                'transaction_id' => 'trx-expiry',
-                'order_id' => 'x',
-                'gross_amount' => '100000.00',
-                'payment_type' => 'bank_transfer',
-                'transaction_status' => 'pending',
-                'va_numbers' => [['bank' => 'bca', 'va_number' => '12345678901']],
-                'expiry_time' => $expiry,
-            ], 200),
-        ]);
+        $this->configureMidtrans();
+        app(IntegrationService::class)->set('payment.expiry_hours', '3', 'payment');
 
         $user = User::factory()->create();
         $order = $this->makeOrder(['user_id' => $user->id]);
 
         $this->actingAs($user)
-            ->postJson("/api/orders/{$order->order_number}/charge", ['payment_method' => 'bca_va'])
-            ->assertOk();
-
-        $expected = Carbon::createFromFormat('Y-m-d H:i:s', $expiry, 'Asia/Jakarta')
-            ->setTimezone(config('app.timezone'));
+            ->postJson("/api/orders/{$order->order_number}/snap-token", [])
+            ->assertOk()
+            ->assertJsonPath('data.snap_token', 'snap-token-x');
 
         $order->refresh();
+        $this->assertSame('snap-token-x', $order->midtrans_snap_token);
         $this->assertNotNull($order->payment_expires_at);
-        $this->assertTrue($order->payment_expires_at->equalTo($expected));
-        $this->assertNotNull($order->expires_at);
-        $this->assertTrue($order->expires_at->equalTo($expected));
+        $this->assertEqualsWithDelta(
+            now()->addHours(3)->timestamp,
+            $order->payment_expires_at->timestamp,
+            60
+        );
     }
-
 }

@@ -1,57 +1,57 @@
 % ============================================================
-% P12 — Pembayaran Midtrans (Core API)
+% P12 — Pembayaran Midtrans (Snap)
 % ============================================================
 \flowmeta{P12}{Pembayaran Midtrans}{Pelanggan}
 
 \begin{flowsection}{Tujuan}
-Membayar pesanan secara daring melalui Midtrans \textbf{Core API} dengan
-antarmuka penuh milik TUSKO: Virtual Account dan QRIS/e-Wallet. Nomor Virtual
-Account / kode QR ditampilkan langsung pada halaman pesanan TUSKO (tanpa popup
-pihak ketiga).
+Membayar pesanan secara daring melalui \textbf{Midtrans Snap}. Pembeli memilih
+kanal pembayaran (Virtual Account, QRIS/e-Wallet, kartu, gerai, dan kanal lain
+yang diaktifkan pada akun Midtrans toko) langsung pada jendela pembayaran
+Midtrans; TUSKO tidak menampilkan daftar kanal buatan sendiri.
 \end{flowsection}
 
 \begin{flowsection}{Prasyarat}
-Checkout telah lengkap (alamat, pengiriman, metode pembayaran). Kredensial
-Midtrans telah diisi admin pada Pengaturan Sistem.
+Checkout telah lengkap (alamat, pengiriman). Kredensial Midtrans (Server Key dan
+Client Key) telah diisi admin pada Pengaturan Sistem. Kanal yang tampil di jendela
+Midtrans ditentukan oleh pengaturan akun Midtrans toko.
 \end{flowsection}
 
 \begin{flowsection}{Langkah Pembayaran}
 \begin{enumerate}
-  \item Pada checkout, pilih metode pembayaran Midtrans:
-        \textbf{Virtual Account} (BCA/Mandiri/BRI/BNI) atau \textbf{QRIS \& E-Wallet}.
-  \item Klik \textbf{Bayar Sekarang}.
-  \item Sistem membuat transaksi melalui Midtrans Core API dan menampilkan
-        \textbf{nomor Virtual Account} atau \textbf{kode QR} pada halaman pesanan.
-  \item Pelanggan menyelesaikan pembayaran sesuai instruksi.
+  \item Pada checkout, pilih metode pembayaran \textbf{Midtrans}.
+  \item Klik \textbf{Bayar Sekarang}; pesanan dibuat dan sistem meminta token
+        Snap dari Midtrans.
+  \item Jendela pembayaran Midtrans terbuka; pilih kanal dan selesaikan pembayaran.
   \item Midtrans mengirim notifikasi (webhook); backend memverifikasi
         \texttt{signature\_key} lalu menandai pesanan \textbf{PAID}.
+  \item Bila jendela ditutup sebelum selesai, lanjutkan dari \textbf{Pesanan Saya}
+        dengan tombol \textbf{Bayar Sekarang} selama pesanan belum kedaluwarsa.
 \end{enumerate}
 \end{flowsection}
 
-\shot{gambar/pelanggan/p12-1.png}{Memilih metode pembayaran Midtrans (Virtual Account) pada checkout TUSKO}{fig:p12-1}
+\shot{gambar/pelanggan/p12-1.png}{Memilih metode pembayaran Midtrans pada checkout TUSKO}{fig:p12-1}
 
 \begin{flowsection}{Hasil yang Diharapkan}
-Halaman pesanan menampilkan nomor Virtual Account / kode QR beserta batas waktu
-pembayaran; setelah terbayar status berubah menjadi \textbf{PAID}. Seluruh
-tampilan instruksi berada pada UI TUSKO.
+Setelah pembayaran terkonfirmasi webhook, status pesanan berubah menjadi
+\textbf{PAID}. Pembayaran yang belum selesai tetap berstatus menunggu pembayaran
+hingga batas waktu yang diatur admin.
 \end{flowsection}
-
-\shot{gambar/pelanggan/p12-2.png}{Instruksi pembayaran Virtual Account ditampilkan pada halaman pesanan TUSKO}{fig:p12-2}
 
 \begin{flowsection}{Penanganan Error dan Kasus Khusus}
 \begin{itemize}
-  \item Kredensial Midtrans belum diisi $\rightarrow$ muncul pesan kesalahan.
+  \item Kredensial Midtrans belum diisi $\rightarrow$ opsi Midtrans tidak tampil di checkout.
+  \item Token Snap gagal dibuat $\rightarrow$ pesan kesalahan; pesanan tetap dapat dibayar ulang dari Pesanan Saya.
   \item Pembayaran kedaluwarsa $\rightarrow$ pesanan belum terbayar; dapat dibuat ulang.
   \item Webhook gagal diverifikasi $\rightarrow$ status tidak berubah (aman).
 \end{itemize}
 \end{flowsection}
 
 \begin{flowsection}{Kaitan Modul}
-FE \texttt{CheckoutPage.jsx}, \texttt{OrderSuccessPage.jsx}, \texttt{checkoutService.js}
-(\texttt{chargeOrder}). BE \texttt{CheckoutController@charge},
-\texttt{MidtransService}, \texttt{MidtransWebhookController}. Rute
-\texttt{POST /api/orders/\{id\}/charge}. Tabel \texttt{payments},
-\texttt{midtrans\_transactions}.
+FE \texttt{CheckoutPage.jsx}, \texttt{MyOrderDetailPage.jsx}, \texttt{OrderSuccessPage.jsx},
+\texttt{checkoutService.js} (\texttt{createSnapToken}), \texttt{utils/midtransSnap.js}.
+BE \texttt{CheckoutController@snapToken}, \texttt{MidtransService},
+\texttt{MidtransWebhookController}. Rute
+\texttt{POST /api/orders/\{id\}/snap-token}. Tabel \texttt{orders}, \texttt{payments}.
 \end{flowsection}
 
-\docver{v1.0}{Sep 2026}
+\docver{v1.1}{Des 2026}

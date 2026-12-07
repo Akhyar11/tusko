@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import IconButton from './atoms/IconButton';
 import ConfirmationModal from './ConfirmationModal';
-import PaymentInstructionModal from './PaymentInstructionModal';
+import ManualTransferInstructionModal from './ManualTransferInstructionModal';
+import { payWithSnap } from '../utils/midtransSnap';
 import { formatRupiah } from '../utils/formatters';
 import { orderService } from '../services/orderService';
 import { checkoutService } from '../services/checkoutService';
@@ -103,16 +104,10 @@ export default function MyOrderDetailPage({
 
   const instructionData = useMemo(() => (order ? {
     invoiceNumber: order.order_number,
-    vaNumber: order.va_number,
-    billerCode: order.midtrans_biller_code,
-    billKey: order.midtrans_bill_key,
-    qrString: order.midtrans_qr_string,
-    qrUrl: order.midtrans_qr_url,
-    paymentChannel: order.payment_channel,
     paymentStatus: order.payment_status,
     paymentExpiresAt: order.payment_expires_at,
     totalAmount: order.totals?.grand_total ?? 0,
-    paymentMethod: { id: order.payment_channel, name: order.payment_channel || 'Virtual Account', type: 'midtrans' },
+    paymentMethod: { id: order.payment_channel, name: order.payment_channel || 'Transfer Bank Manual', type: 'manual' },
   } : null), [order]);
 
   const handlePay = useCallback(async () => {
@@ -123,20 +118,27 @@ export default function MyOrderDetailPage({
       return;
     }
 
-    const coreChannels = ['bca_va', 'bni_va', 'bri_va', 'mandiri_va', 'qris'];
-    if (!coreChannels.includes(order.payment_channel)) {
-      onShowToast('Metode pembayaran ini tidak lagi didukung.', { type: 'error' });
-      return;
-    }
-
     setIsPaying(true);
     try {
-      await checkoutService.chargeOrder(order.order_number, order.payment_channel);
-      await load();
-      setIsInstructionOpen(true);
-      onShowToast('Instruksi pembayaran diperbarui.');
+      const snap = await checkoutService.createSnapToken(order.order_number);
+      await payWithSnap({
+        token: snap.snap_token,
+        snapJsUrl: snap.snap_js_url,
+        clientKey: snap.client_key,
+        onSuccess: async () => {
+          onShowToast('Pembayaran berhasil. Terima kasih!');
+          await load();
+        },
+        onPending: async () => {
+          onShowToast('Menunggu pembayaran Anda diselesaikan.', { type: 'info' });
+          await load();
+        },
+        onError: () => onShowToast('Pembayaran gagal diproses. Silakan coba lagi.', { type: 'error' }),
+        onClose: () => onShowToast('Jendela pembayaran ditutup sebelum selesai.', { type: 'info' }),
+      });
     } catch (err) {
-      onShowToast(err?.message || 'Gagal memuat instruksi pembayaran.', { type: 'error' });
+      const firstErr = err?.errors ? Object.values(err.errors)[0] : null;
+      onShowToast((Array.isArray(firstErr) ? firstErr[0] : firstErr) || err?.message || 'Gagal membuka pembayaran Midtrans.', { type: 'error' });
     } finally {
       setIsPaying(false);
     }
@@ -411,7 +413,7 @@ export default function MyOrderDetailPage({
         isLoading={isCancelling}
       />
 
-      <PaymentInstructionModal
+      <ManualTransferInstructionModal
         isOpen={isInstructionOpen}
         onClose={() => setIsInstructionOpen(false)}
         orderData={instructionData}

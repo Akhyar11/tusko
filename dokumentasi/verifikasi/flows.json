@@ -144,8 +144,7 @@
       "expect_text": "TUSKO",
       "login": "customer",
       "gambar": [
-        "gambar/pelanggan/p12-1.png",
-        "gambar/pelanggan/p12-2.png"
+        "gambar/pelanggan/p12-1.png"
       ]
     },
     {

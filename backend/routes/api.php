@@ -126,7 +126,7 @@ Route::prefix('orders')->middleware('auth.optional')->group(function () {
         Route::post('/{idOrOrderNumber}/cancel', [\App\Http\Controllers\Api\OrderController::class, 'cancel'])->where('idOrOrderNumber', '.*');
         Route::post('/{idOrOrderNumber}/complete', [\App\Http\Controllers\Api\OrderController::class, 'complete'])->where('idOrOrderNumber', '.*');
     });
-    Route::post('/{idOrOrderNumber}/charge', [\App\Http\Controllers\Api\CheckoutController::class, 'charge'])->where('idOrOrderNumber', '.*');
+    Route::post('/{idOrOrderNumber}/snap-token', [\App\Http\Controllers\Api\CheckoutController::class, 'snapToken'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/sync-payment', [\App\Http\Controllers\Api\CheckoutController::class, 'syncPayment'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/confirm-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'confirm'])->where('idOrOrderNumber', '.*');
     Route::post('/{idOrOrderNumber}/approve-payment', [\App\Http\Controllers\Api\ManualPaymentController::class, 'approve'])->where('idOrOrderNumber', '.*');
@@ -239,16 +239,6 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::get('/{id}', [VoucherController::class, 'show'])->whereNumber('id');
         Route::match(['put', 'patch'], '/{id}', [VoucherController::class, 'update'])->whereNumber('id');
         Route::delete('/{id}', [VoucherController::class, 'destroy'])->whereNumber('id');
-    });
-
-    // Master metode pembayaran + admin fee per kanal (T07.12).
-    Route::prefix('admin/payment-methods')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Api\PaymentMethodController::class, 'adminIndex']);
-        Route::post('/', [\App\Http\Controllers\Api\PaymentMethodController::class, 'store']);
-        Route::get('/{id}', [\App\Http\Controllers\Api\PaymentMethodController::class, 'show'])->whereNumber('id');
-        Route::match(['put', 'patch'], '/{id}', [\App\Http\Controllers\Api\PaymentMethodController::class, 'update'])->whereNumber('id');
-        Route::delete('/{id}', [\App\Http\Controllers\Api\PaymentMethodController::class, 'destroy'])->whereNumber('id');
-        Route::post('/{id}/toggle-status', [\App\Http\Controllers\Api\PaymentMethodController::class, 'toggleStatus'])->whereNumber('id');
     });
 
     Route::middleware(['menu.access:/admin/settings', 'throttle:120,1'])->group(function () {

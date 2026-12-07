@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import PaymentInstructionModal from './PaymentInstructionModal';
+import ManualTransferInstructionModal from './ManualTransferInstructionModal';
 import { 
   CheckCircle2, 
   Copy, 
@@ -64,8 +64,12 @@ export default function OrderSuccessPage({
     items = [],
     createdAt,
     appliedCoupon,
-    serviceFee = 0
+    serviceFee = 0,
+    paymentStatus = 'pending'
   } = orderData;
+
+  const isManual = paymentMethod.type === 'manual';
+  const isPaid = paymentStatus === 'paid';
 
   const handleCopy = (text, type) => {
     navigator.clipboard?.writeText(text);
@@ -225,7 +229,7 @@ export default function OrderSuccessPage({
             <h3 className="font-bold text-xs sm:text-sm text-neutral-900 pb-2 border-b border-neutral-100 flex items-center justify-between">
               <span>Rincian Pembayaran</span>
               <span className="text-[10px] bg-amber-50 text-amber-800 font-bold px-2 py-0.5 rounded-none border border-amber-200">
-                Menunggu Pembayaran
+                {isPaid ? 'Pembayaran Berhasil' : 'Menunggu Pembayaran'}
               </span>
             </h3>
 
@@ -237,27 +241,35 @@ export default function OrderSuccessPage({
               </div>
 
               {/* Number display */}
-              <div className="p-2.5 bg-white rounded-none border border-emerald-300 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-neutral-400 block font-medium">Nomor Pembayaran (VA)</span>
-                  <span className="font-mono text-sm font-extrabold text-emerald-700 tracking-wider">
-                    {vaNumber}
+              {vaNumber && (
+                <div className="p-2.5 bg-white rounded-none border border-emerald-300 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-neutral-400 block font-medium">Nomor Pembayaran (VA)</span>
+                    <span className="font-mono text-sm font-extrabold text-emerald-700 tracking-wider">
+                      {vaNumber}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(vaNumber, 'va')}
+                    className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-none font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Copy size={11} />
+                    <span>{copiedVa ? 'Disalin' : 'Salin'}</span>
+                  </button>
+                </div>
+              )}
+
+              {!isPaid && (
+                <div className="flex items-center gap-1.5 text-[10px] text-amber-800 pt-0.5">
+                  <Clock size={12} className="shrink-0" />
+                  <span>
+                    {isManual
+                      ? 'Transfer sesuai batas waktu lalu unggah bukti pembayaran.'
+                      : 'Belum membayar? Lanjutkan dari Pesanan Saya sebelum batas waktu berakhir.'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(vaNumber, 'va')}
-                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-none font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Copy size={11} />
-                  <span>{copiedVa ? 'Disalin' : 'Salin'}</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[10px] text-amber-800 pt-0.5">
-                <Clock size={12} className="shrink-0" />
-                <span>Batas waktu bayar: <strong>23 jam 59 menit</strong></span>
-              </div>
+              )}
             </div>
 
             {/* Cost Breakdown */}
@@ -316,17 +328,19 @@ export default function OrderSuccessPage({
 
             {/* Action Buttons */}
             <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onViewInstruction();
-                  setIsPaymentModalOpen(true);
-                }}
-                className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-none cursor-pointer transition-colors flex items-center justify-center gap-1.5"
-              >
-                <span>Lihat Instruksi Pembayaran</span>
-                <ExternalLink size={13} />
-              </button>
+              {isManual && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onViewInstruction();
+                    setIsPaymentModalOpen(true);
+                  }}
+                  className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-none cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <span>Lihat Instruksi Pembayaran</span>
+                  <ExternalLink size={13} />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -367,7 +381,7 @@ export default function OrderSuccessPage({
 
       </div>
 
-      <PaymentInstructionModal
+      <ManualTransferInstructionModal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         orderData={orderData}

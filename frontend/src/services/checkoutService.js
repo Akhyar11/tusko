@@ -43,11 +43,11 @@ export const checkoutService = {
   },
 
   /**
-   * Katalog metode pembayaran dinamis (T07.6).
+   * Opsi pembayaran checkout: Midtrans Snap (jika terkonfigurasi) + rekening transfer manual.
    */
-  async getPaymentMethods() {
+  async getPaymentOptions() {
     const response = await apiClient.get('/api/payment-methods');
-    return response.data || {};
+    return response.data || { midtrans_enabled: false, manual_banks: [] };
   },
 
   /**
@@ -138,13 +138,10 @@ export const checkoutService = {
   },
 
   /**
-   * T07.9: buat charge Core API (VA/Mandiri/QRIS) dan ambil instruksi bayar.
+   * Snap murni: buat/ambil Snap token (+ client key & URL snap.js) untuk membuka popup Midtrans.
    */
-  async chargeOrder(idOrOrderNumber, paymentMethod) {
-    const response = await apiClient.post(
-      `/api/orders/${orderPath(idOrOrderNumber)}/charge`,
-      { payment_method: paymentMethod }
-    );
+  async createSnapToken(idOrOrderNumber) {
+    const response = await apiClient.post(`/api/orders/${orderPath(idOrOrderNumber)}/snap-token`);
     return response.data;
   },
 

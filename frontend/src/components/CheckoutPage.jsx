@@ -6,7 +6,6 @@ import {
   ShieldCheck, 
   CreditCard, 
   Building2, 
-  QrCode, 
   CheckCircle2, 
   ChevronRight, 
   Store, 
@@ -32,7 +31,8 @@ import IconButton from './atoms/IconButton';
 import AddressModal from './AddressModal';
 import AddressFormPage from './AddressFormPage';
 import ExpeditionModal from './ExpeditionModal';
-import PaymentInstructionModal from './PaymentInstructionModal';
+import ManualTransferInstructionModal from './ManualTransferInstructionModal';
+import { payWithSnap } from '../utils/midtransSnap';
 
 export default function CheckoutPage({
   checkoutItems = [],
@@ -322,25 +322,33 @@ export default function CheckoutPage({
     };
   }, [currentAddress?.city, currentAddress?.district_code, currentAddress?.subdistrict_code, totalWeight, autoDimensions]);
 
-  // Payment Selection State
-  const [selectedPaymentCategory, setSelectedPaymentCategory] = useState('Semua');
+  // Opsi pembayaran: Midtrans Snap (kanal dipilih pembeli di popup Midtrans) + transfer manual.
   const [selectedPayment, setSelectedPayment] = useState(null);
-  const [paymentCategories, setPaymentCategories] = useState([]);
-  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [paymentOptions, setPaymentOptions] = useState([]);
 
-  // Katalog metode pembayaran dinamis (T07.6) — fallback mock bila API kosong.
   useEffect(() => {
-    checkoutService.getPaymentMethods()
+    checkoutService.getPaymentOptions()
       .then((res) => {
-        const cats = res?.categories;
-        if (Array.isArray(cats) && cats.length > 0) {
-          setPaymentCategories(['Semua', ...cats.map((c) => c.key)]);
-          const methods = cats.map((c) => ({ category: c.label, subCategory: c.key, methods: c.methods }));
-          setPaymentMethods(methods);
-          if (methods[0]?.methods?.[0]) {
-            setSelectedPayment(methods[0].methods[0]);
-          }
+        const options = [];
+        if (res?.midtrans_enabled) {
+          options.push({
+            id: 'midtrans',
+            name: 'Midtrans',
+            type: 'midtrans',
+            description: 'Pilih Virtual Account, QRIS, e-wallet, kartu, atau gerai di jendela pembayaran Midtrans. Verifikasi otomatis.',
+          });
         }
+        (res?.manual_banks || []).forEach((bank) => {
+          options.push({
+            id: bank.id,
+            code: bank.code,
+            name: bank.name,
+            type: 'manual',
+            description: 'Transfer ke rekening resmi toko. Unggah bukti transfer, diverifikasi 1x24 jam.',
+          });
+        });
+        setPaymentOptions(options);
+        if (options[0]) setSelectedPayment(options[0]);
       })
       .catch(() => {});
   }, []);
@@ -442,14 +450,6 @@ export default function CheckoutPage({
   const insuranceCost = withInsurance ? (Number(checkoutFees.insurance_cost) || 0) : 0;
   const serviceFee = Number(checkoutFees.service_fee) || 0;
   // T07.12: estimasi admin fee dari master (% dari belanja + nominal tetap).
-  const estimatePaymentFee = (method, base) => {
-    if (!method) return 0;
-    const pct = Number(method.fee_percent) || 0;
-    const fix = Number(method.fee_fixed ?? method.fee) || 0;
-    if (pct > 0) return Math.round((base * pct) / 100 + fix);
-    return fix;
-  };
-  const paymentFee = estimatePaymentFee(selectedPayment, totalItemPrice);
   const discountAmount = appliedCoupon?.discount_amount || 0;
   const shippingSavings = selectedExpedition?.is_free ? Number(selectedExpedition?.baseCost ?? selectedExpedition?.baseRate ?? 0) : 0;
   const totalSavings = discountAmount + shippingSavings;
@@ -458,31 +458,13 @@ export default function CheckoutPage({
 
   const grandTotal = Math.max(
     0, 
-    totalItemPrice + shippingCost + insuranceCost + serviceFee + paymentFee - discountAmount - pointsDiscount
+    totalItemPrice + shippingCost + insuranceCost + serviceFee - discountAmount - pointsDiscount
   );
 
   // Order processing state & order success modal
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderSuccessData, setOrderSuccessData] = useState(null);
-  const [copiedVa, setCopiedVa] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
-
-  // Polling status pembayaran sampai terminal (paid/expired/cancelled/failed).
-  const pollPaymentStatus = async (orderNumber) => {
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      try {
-        const fresh = await checkoutService.getOrder(orderNumber);
-        const status = fresh?.payment_status;
-        setOrderSuccessData((prev) => (prev ? { ...prev, paymentStatus: status } : prev));
-        if (['paid', 'expired', 'cancelled', 'failed'].includes(status)) {
-          break;
-        }
-      } catch {
-        break;
-      }
-    }
-  };
 
   const handlePayNow = async () => {
     setCheckoutError('');
@@ -501,7 +483,7 @@ export default function CheckoutPage({
 
     setIsProcessing(true);
 
-    const isManualTransfer = /manual|bank|transfer/i.test(selectedPayment?.name || '');
+    const isManualTransfer = selectedPayment?.type === 'manual';
 
     const payload = {
       items: checkoutItems.map((item) => ({
@@ -532,16 +514,13 @@ export default function CheckoutPage({
       coupon_code: appliedCoupon?.code || null,
       loyalty_points_redeemed: Math.min(Number(pointsToRedeem) || 0, availablePoints),
       payment_method: isManualTransfer ? 'manual_transfer' : 'midtrans',
-      payment_channel: selectedPayment?.id || selectedPayment?.name || null,
+      payment_channel: isManualTransfer ? (selectedPayment?.code || null) : null,
       cf_turnstile_response: turnstileToken || undefined,
     };
 
     try {
       const response = await checkoutService.createOrder(payload);
       const order = response.data || {};
-
-      const channel = selectedPayment?.id;
-      const coreApiChannels = ['bca_va', 'bni_va', 'bri_va', 'mandiri_va', 'qris'];
 
       let completedOrder = {
         invoiceNumber: order.order_number,
@@ -556,37 +535,46 @@ export default function CheckoutPage({
         createdAt: order.created_at || new Date().toISOString(),
       };
 
-      // T07.9: Core API (VA/Mandiri/QRIS) — ambil instruksi bayar asli, UI full Tusko.
-      if (payload.payment_method === 'midtrans' && coreApiChannels.includes(channel)) {
+      // Snap murni: buka popup Midtrans; pembeli memilih kanal di sana.
+      if (payload.payment_method === 'midtrans') {
+        let snapData;
         try {
-          const instruction = await checkoutService.chargeOrder(order.order_number, channel);
-          completedOrder = {
-            ...completedOrder,
-            vaNumber: instruction?.va_number || order.va_number,
-            billerCode: instruction?.biller_code || null,
-            billKey: instruction?.bill_key || null,
-            qrString: instruction?.qr_string || null,
-            qrUrl: instruction?.qr_url || null,
-            paymentChannel: instruction?.payment_channel || channel,
-            paymentStatus: instruction?.payment_status || 'pending',
-            paymentExpiresAt: instruction?.payment_expires_at || null,
-          };
+          snapData = await checkoutService.createSnapToken(order.order_number);
         } catch (err) {
           const firstErr = err.errors ? Object.values(err.errors)[0] : null;
           setCheckoutError(
             (Array.isArray(firstErr) ? firstErr[0] : firstErr)
             || err.message
-            || 'Gagal membuat instruksi pembayaran Midtrans.'
+            || 'Gagal menyiapkan pembayaran Midtrans.'
           );
           return;
         }
 
-        setOrderSuccessData(completedOrder);
-        onFinishOrder(completedOrder);
-        pollPaymentStatus(order.order_number);
+        const finish = (paymentStatus) => onFinishOrder({ ...completedOrder, paymentStatus });
+
+        try {
+          await payWithSnap({
+            token: snapData.snap_token,
+            snapJsUrl: snapData.snap_js_url,
+            clientKey: snapData.client_key,
+            onSuccess: () => finish('paid'),
+            onPending: () => finish('pending'),
+            onError: () => {
+              onShowToast('Pembayaran gagal diproses. Coba lagi dari Pesanan Saya.', { type: 'error' });
+              finish('pending');
+            },
+            onClose: () => {
+              onShowToast('Pembayaran belum selesai. Lanjutkan dari Pesanan Saya.', { type: 'info' });
+              finish('pending');
+            },
+          });
+        } catch (err) {
+          setCheckoutError(err.message || 'Gagal membuka jendela pembayaran Midtrans.');
+        }
         return;
       }
 
+      // Transfer manual: tampilkan instruksi rekening + unggah bukti.
       setOrderSuccessData(completedOrder);
       onFinishOrder(completedOrder);
     } catch (err) {
@@ -890,101 +878,57 @@ export default function CheckoutPage({
 
           {/* 3. Metode Pembayaran */}
           <div className="bg-white rounded-none border border-neutral-300 p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black font-sport text-neutral-950 uppercase tracking-wider flex items-center gap-2 border-b border-neutral-200 pb-3">
-                <CreditCard size={16} className="text-amber-500" />
-                <span>Pilih Metode Pembayaran</span>
-              </h2>
-              <span className="text-[11px] font-sport font-bold uppercase text-neutral-400">Midtrans Gateway</span>
-            </div>
+            <h2 className="text-sm font-black font-sport text-neutral-950 uppercase tracking-wider flex items-center gap-2 border-b border-neutral-200 pb-3">
+              <CreditCard size={16} className="text-amber-500" />
+              <span>Pilih Metode Pembayaran</span>
+            </h2>
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {paymentCategories.map(cat => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedPaymentCategory(cat)}
-                  className={`px-4 py-2 rounded-none text-xs font-sport font-black uppercase tracking-wider whitespace-nowrap cursor-pointer transition-colors ${
-                    selectedPaymentCategory === cat
-                      ? 'bg-black text-white'
-                      : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Payment Methods List */}
-            {paymentMethods
-              .filter(cat => selectedPaymentCategory === 'Semua' || cat.subCategory === selectedPaymentCategory)
-              .map((cat, catIdx) => (
-                <div key={catIdx} className="space-y-2 pt-1">
-                  <span className="text-[11px] font-sport font-black text-neutral-600 uppercase tracking-wider block">
-                    {cat.category}
-                  </span>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {cat.methods.map((method) => {
-                      const isSelected = selectedPayment?.id === method.id;
-                      return (
-                        <div
-                          key={method.id}
-                          onClick={() => setSelectedPayment(method)}
-                          className={`p-3.5 rounded-none border-2 cursor-pointer transition-all flex flex-col justify-between gap-2.5 ${
-                            isSelected
-                              ? 'border-black bg-neutral-50 shadow-none'
-                              : 'border-neutral-200 bg-white hover:border-neutral-400'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-3">
-                              <div className={`p-2.5 rounded-none shrink-0 ${isSelected ? 'bg-black text-white' : 'bg-neutral-100 text-black'}`}>
-                                {method.icon === 'QrCode' ? <QrCode size={16} /> : method.icon === 'Building2' ? <Building2 size={16} /> : <CreditCard size={16} />}
-                              </div>
-                              <div>
-                                <p className="text-xs font-sport font-black uppercase text-black leading-snug">{method.name}</p>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  {method.badge && (
-                                    <span className="text-[9px] font-sport font-black uppercase px-1.5 py-0.5 bg-amber-400 text-black rounded-none">
-                                      {method.badge}
-                                    </span>
-                                  )}
-                                  <span className="text-[10px] text-neutral-500 font-medium">
-                                    {(() => {
-                                      const pct = Number(method.fee_percent) || 0;
-                                      const fix = Number(method.fee_fixed ?? method.fee) || 0;
-                                      if (pct <= 0 && fix <= 0) return 'Bebas Biaya';
-                                      const parts = [];
-                                      if (pct > 0) parts.push(`${pct}%`);
-                                      if (fix > 0) parts.push(formatRupiah(fix));
-                                      return `Biaya: ${parts.join(' + ')}`;
-                                    })()}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Radio check indicator */}
-                            <div className={`w-4 h-4 rounded-none flex items-center justify-center shrink-0 border-2 ${
-                              isSelected ? 'border-black bg-black text-white' : 'border-neutral-400 bg-white'
-                            }`}>
-                              {isSelected && <div className="w-1.5 h-1.5 rounded-none bg-white" />}
-                            </div>
+            {paymentOptions.length === 0 ? (
+              <p className="text-xs text-neutral-500 font-medium">
+                Belum ada metode pembayaran yang tersedia. Hubungi toko untuk menyelesaikan pesanan.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {paymentOptions.map((method) => {
+                  const isSelected = selectedPayment?.id === method.id;
+                  return (
+                    <div
+                      key={method.id}
+                      onClick={() => setSelectedPayment(method)}
+                      className={`p-3.5 rounded-none border-2 cursor-pointer transition-all flex flex-col justify-between gap-2.5 ${
+                        isSelected
+                          ? 'border-black bg-neutral-50 shadow-none'
+                          : 'border-neutral-200 bg-white hover:border-neutral-400'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2.5 rounded-none shrink-0 ${isSelected ? 'bg-black text-white' : 'bg-neutral-100 text-black'}`}>
+                            {method.type === 'manual' ? <Building2 size={16} /> : <CreditCard size={16} />}
                           </div>
-
-                          {method.description && (
-                            <p className="text-[10px] text-neutral-500 leading-relaxed border-t border-neutral-100 pt-1.5">
-                              {method.description}
-                            </p>
-                          )}
+                          <div>
+                            <p className="text-xs font-sport font-black uppercase text-black leading-snug">{method.name}</p>
+                            <span className="text-[9px] font-sport font-black uppercase px-1.5 py-0.5 bg-amber-400 text-black rounded-none inline-block mt-0.5">
+                              {method.type === 'manual' ? 'Manual Verifikasi' : 'Otomatis'}
+                            </span>
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-            ))}
+
+                        <div className={`w-4 h-4 rounded-none flex items-center justify-center shrink-0 border-2 ${
+                          isSelected ? 'border-black bg-black text-white' : 'border-neutral-400 bg-white'
+                        }`}>
+                          {isSelected && <div className="w-1.5 h-1.5 rounded-none bg-white" />}
+                        </div>
+                      </div>
+
+                      <p className="text-[10px] text-neutral-500 leading-relaxed border-t border-neutral-100 pt-1.5">
+                        {method.description}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
         </div>
@@ -1138,12 +1082,6 @@ export default function CheckoutPage({
                 <span className="font-sport font-bold text-neutral-700">{formatRupiah(serviceFee)}</span>
               </div>
 
-              {paymentFee > 0 && (
-                <div className="flex justify-between items-center text-neutral-500">
-                  <span>Biaya Transaksi Pembayaran</span>
-                  <span className="font-sport font-bold text-neutral-700">{formatRupiah(paymentFee)}</span>
-                </div>
-              )}
             </div>
 
             {/* Total Savings Highlight Banner */}
@@ -1278,8 +1216,8 @@ export default function CheckoutPage({
         expeditions={activeExpeditions}
       />
 
-      {/* Order Success / Payment Instructions Modal */}
-      <PaymentInstructionModal
+      {/* Instruksi transfer manual */}
+      <ManualTransferInstructionModal
         isOpen={Boolean(orderSuccessData)}
         onClose={() => setOrderSuccessData(null)}
         orderData={orderSuccessData}

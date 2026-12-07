@@ -363,8 +363,9 @@ class CheckoutController extends Controller
 
             // 5. Payment details
             $paymentMethod = $request->input('payment_method', 'midtrans');
-            $paymentChannel = $request->input('payment_channel', 'bca_va');
-            $vaNumber = (string) config('midtrans.va_prefix', '8808') . mt_rand(1000000000, 9999999999);
+            // Snap murni: kanal Midtrans diisi webhook; hanya transfer manual yang membawa kode bank.
+            $paymentChannel = $paymentMethod === 'midtrans' ? null : $request->input('payment_channel');
+            $vaNumber = null;
 
             // 6. Create Order
             $order = Order::create([
@@ -610,14 +611,11 @@ class CheckoutController extends Controller
     }
 
     /**
-     * T07.9: buat charge Core API (VA/Mandiri/QRIS) untuk order + instruksi bayar.
+     * Snap murni: buat/ambil Snap token untuk order. Kanal pembayaran dipilih pembeli
+     * di popup Midtrans (snap.js), tidak ada kanal buatan sendiri di FE.
      */
-    public function charge(Request $request, string $idOrOrderNumber): JsonResponse
+    public function snapToken(Request $request, string $idOrOrderNumber): JsonResponse
     {
-        $validated = $request->validate([
-            'payment_method' => 'required|string|in:bca_va,bni_va,bri_va,mandiri_va,qris',
-        ]);
-
         $order = Order::with('items')
             ->whereIdOrCode($idOrOrderNumber)
             ->firstOrFail();
@@ -628,8 +626,14 @@ class CheckoutController extends Controller
         // T39.3: hanya order yang masih boleh dibayar (belum lunas/batal/kedaluwarsa).
         $this->ensureOrderPayable($order);
 
+        if ($order->payment_method !== 'midtrans') {
+            return response()->json([
+                'message' => 'Pesanan ini tidak memakai pembayaran Midtrans.',
+            ], 422);
+        }
+
         $midtransService = app(\App\Services\MidtransService::class);
-        $result = $midtransService->createCharge($order, $validated['payment_method']);
+        $result = $midtransService->createSnapToken($order);
 
         if (! $result['success']) {
             $http = (int) $result['http_status'];
@@ -641,25 +645,22 @@ class CheckoutController extends Controller
 
             return response()->json([
                 'message' => $message ?: 'Gagal membuat transaksi pembayaran.',
-                'errors' => ['payment_method' => [$result['raw']['status_message'] ?? 'Charge Midtrans gagal.']],
+                'errors' => ['payment_method' => [
+                    $result['raw']['error_messages'][0] ?? $result['raw']['status_message'] ?? 'Pembuatan token Snap gagal.',
+                ]],
             ], $status);
         }
 
         $order->refresh();
 
         return response()->json([
-            'message' => 'Instruksi pembayaran berhasil dibuat.',
+            'message' => 'Token pembayaran berhasil dibuat.',
             'data' => [
                 'order_number' => $order->order_number,
+                'snap_token' => $result['token'],
+                'client_key' => $midtransService->clientKey(),
+                'snap_js_url' => $midtransService->snapJsUrl(),
                 'payment_status' => $order->payment_status,
-                'payment_channel' => $order->payment_channel,
-                'midtrans_payment_type' => $order->midtrans_payment_type,
-                'transaction_id' => $order->midtrans_transaction_id,
-                'va_number' => $order->va_number,
-                'biller_code' => $order->midtrans_biller_code,
-                'bill_key' => $order->midtrans_bill_key,
-                'qr_string' => $order->midtrans_qr_string,
-                'qr_url' => $order->midtrans_qr_url,
                 'payment_expires_at' => $order->payment_expires_at?->toIso8601String(),
             ],
         ]);

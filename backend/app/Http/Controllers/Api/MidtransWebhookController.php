@@ -181,8 +181,8 @@ class MidtransWebhookController extends Controller
     }
 
     /**
-     * Hitung fee gateway dari master Metode Pembayaran (T07.12) — G6.
-     * Fallback ke konfigurasi legacy `integrations` bila master belum ada.
+     * Hitung fee gateway dari konfigurasi Admin (`integrations`) — G6.
+     * Fee per kanal (`payment.fee_{channel}_*`) diprioritaskan, fallback ke tarif global Midtrans.
      */
     private function calculateGatewayFee(float $amount, ?string $channel = null): float
     {
@@ -190,14 +190,8 @@ class MidtransWebhookController extends Controller
         $fixed = 0.0;
 
         if ($channel) {
-            $master = \App\Models\PaymentMethod::where('code', $channel)->where('is_active', true)->first();
-            if ($master) {
-                $percent = (float) $master->fee_percent;
-                $fixed = (float) $master->fee_fixed;
-            } else {
-                $percent = (float) ($this->integrations->get("payment.fee_{$channel}_percent", 0) ?? 0);
-                $fixed = (float) ($this->integrations->get("payment.fee_{$channel}_fixed", 0) ?? 0);
-            }
+            $percent = (float) ($this->integrations->get("payment.fee_{$channel}_percent", 0) ?? 0);
+            $fixed = (float) ($this->integrations->get("payment.fee_{$channel}_fixed", 0) ?? 0);
         }
 
         // Fallback ke tarif global bila fee kanal belum diatur.

@@ -24,7 +24,7 @@ class MenuSeederTest extends TestCase
     {
         $this->seed(MenuSeeder::class);
 
-        $this->assertSame(32, Menu::where('environment', 'admin')->count());
+        $this->assertSame(31, Menu::where('environment', 'admin')->count());
         $this->assertSame(3, Menu::where('environment', 'storefront')->count());
         $this->assertFalse(Menu::where('path_prefix', '/admin/banks')->exists());
 

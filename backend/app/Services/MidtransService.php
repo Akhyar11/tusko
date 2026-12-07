@@ -18,6 +18,8 @@ class MidtransService
     protected string $refundUrl;
     protected string $apiUrl;
     protected string $notificationUrl;
+    protected string $snapApiUrl;
+    protected string $snapJsUrl;
 
     public function __construct(private readonly IntegrationService $integrations)
     {
@@ -27,6 +29,8 @@ class MidtransService
         $this->refundUrl = (string) $this->resolve('payment.refund_url', 'midtrans.refund_url', 'midtrans.refund_url', '');
         $this->apiUrl = (string) $this->resolve('payment.midtrans_api_url', 'midtrans.api_url', 'midtrans.api_url', '');
         $this->notificationUrl = (string) $this->resolve('payment.notification_url', 'midtrans.notification_url', 'midtrans.notification_url', '');
+        $this->snapApiUrl = (string) $this->resolve('payment.snap_api_url', 'midtrans.snap_api_url', 'midtrans.snap_api_url', '');
+        $this->snapJsUrl = (string) $this->resolve('payment.snap_js_url', 'midtrans.snap_js_url', 'midtrans.snap_js_url', '');
     }
 
     /**
@@ -264,160 +268,104 @@ class MidtransService
     }
 
     /**
-     * Buat transaksi Core API untuk channel VA/Mandiri/QRIS (T07.9).
-     *
-     * @return array{success: bool, http_status: int, raw: array<string, mixed>}
+     * Base URL Midtrans Snap (tanpa hardcode; bisa diatur admin).
      */
-    public function createCharge(Order $order, string $channel): array
+    public function snapApiUrl(): string
     {
-        $order->loadMissing(['items', 'user']);
-
-        $payload = $this->chargePayload($order, $channel);
-
-        if ($payload === null) {
-            return [
-                'success' => false,
-                'http_status' => 422,
-                'raw' => ['message' => 'Channel pembayaran tidak didukung via Core API.', 'channel' => $channel],
-            ];
-        }
-
-        if ($this->apiUrl() === '' || $this->serverKey === '') {
-            return [
-                'success' => false,
-                'http_status' => 503,
-                'raw' => ['message' => 'Midtrans Core API belum dikonfigurasi.'],
-            ];
-        }
-
-        try {
-            $response = Http::withHeaders($this->apiHeaders())
-                ->timeout(15)
-                ->post($this->apiUrl() . '/v2/charge', $payload);
-
-            $body = $response->json() ?? [];
-
-            if (! $response->successful()) {
-                Log::warning('Midtrans charge gagal', [
-                    'channel' => $channel,
-                    'status' => $response->status(),
-                    'body' => $body,
-                ]);
-
-                return ['success' => false, 'http_status' => $response->status(), 'raw' => $body];
-            }
-
-            $this->persistCharge($order, $channel, $body);
-
-            return ['success' => true, 'http_status' => $response->status(), 'raw' => $body];
-        } catch (Exception $e) {
-            Log::error('Midtrans charge exception: ' . $e->getMessage());
-
-            return ['success' => false, 'http_status' => 500, 'raw' => ['message' => $e->getMessage()]];
-        }
+        return rtrim($this->snapApiUrl, '/');
     }
 
     /**
-     * Payload Core API per channel (VA/echannel/QRIS).
-     *
-     * @return array<string, mixed>|null
+     * URL snap.js untuk popup pembayaran di frontend.
      */
-    private function chargePayload(Order $order, string $channel): ?array
+    public function snapJsUrl(): string
     {
-        $base = [
+        return trim($this->snapJsUrl);
+    }
+
+    /**
+     * Buat/ambil Snap token untuk order (Snap murni: kanal dipilih pembeli di popup Midtrans).
+     *
+     * Token lama dipakai ulang selama order belum kedaluwarsa, karena Midtrans menolak
+     * order_id yang sama untuk transaksi Snap kedua.
+     *
+     * @return array{success: bool, http_status: int, token?: string, redirect_url?: string|null, raw: array<string, mixed>}
+     */
+    public function createSnapToken(Order $order): array
+    {
+        $order->loadMissing(['items', 'user']);
+
+        if ($this->snapApiUrl() === '' || $this->serverKey === '') {
+            return [
+                'success' => false,
+                'http_status' => 503,
+                'raw' => ['message' => 'Midtrans Snap belum dikonfigurasi.'],
+            ];
+        }
+
+        if (! empty($order->midtrans_snap_token)
+            && $order->payment_expires_at !== null
+            && $order->payment_expires_at->isFuture()) {
+            return [
+                'success' => true,
+                'http_status' => 200,
+                'token' => (string) $order->midtrans_snap_token,
+                'redirect_url' => null,
+                'raw' => [],
+            ];
+        }
+
+        $payload = [
             'transaction_details' => [
                 'order_id' => $this->midtransOrderId($order),
                 'gross_amount' => (int) round($order->grand_total),
             ],
             'customer_details' => $this->customerDetails($order),
+            'expiry' => [
+                'unit' => 'hours',
+                'duration' => $this->expiryHours(),
+            ],
         ];
 
         $items = $this->itemDetails($order);
         if ($items !== []) {
-            $base['item_details'] = $items;
+            $payload['item_details'] = $items;
         }
 
-        return match ($channel) {
-            'bca_va' => array_merge($base, ['payment_type' => 'bank_transfer', 'bank_transfer' => ['bank' => 'bca']]),
-            'bni_va' => array_merge($base, ['payment_type' => 'bank_transfer', 'bank_transfer' => ['bank' => 'bni']]),
-            'bri_va' => array_merge($base, ['payment_type' => 'bank_transfer', 'bank_transfer' => ['bank' => 'bri']]),
-            'mandiri_va' => array_merge($base, [
-                'payment_type' => 'echannel',
-                'echannel' => [
-                    'bill_info1' => 'Pembayaran Tusko',
-                    'bill_info2' => 'Pesanan ' . $order->order_number,
-                ],
-            ]),
-            'qris' => array_merge($base, ['payment_type' => 'qris']),
-            default => null,
-        };
-    }
+        try {
+            $response = Http::withHeaders($this->apiHeaders())
+                ->timeout(15)
+                ->post($this->snapApiUrl() . '/snap/v1/transactions', $payload);
 
-    /**
-     * Simpan hasil charge (VA/biller/QR) ke order + baris `payments` (pending).
-     *
-     * @param  array<string, mixed>  $body
-     */
-    private function persistCharge(Order $order, string $channel, array $body): void
-    {
-        $updates = [
-            'payment_method' => 'midtrans',
-            'payment_channel' => $channel,
-            'payment_status' => 'pending',
-            'midtrans_transaction_id' => $body['transaction_id'] ?? $order->midtrans_transaction_id,
-            'midtrans_payment_type' => $body['payment_type'] ?? $channel,
-            'payment_expires_at' => $order->payment_expires_at ?? now()->addHours($this->expiryHours()),
-        ];
+            $body = $response->json() ?? [];
 
-        // Sinkronkan batas waktu dengan Midtrans (`expiry_time`, zona GMT+7) bila tersedia.
-        if (! empty($body['expiry_time'])) {
-            try {
-                $midtransExpiry = Carbon::createFromFormat('Y-m-d H:i:s', (string) $body['expiry_time'], 'Asia/Jakarta')
-                    ->setTimezone(config('app.timezone'));
-                $updates['payment_expires_at'] = $midtransExpiry;
-                $updates['expires_at'] = $midtransExpiry;
-            } catch (\Throwable $e) {
-                Log::warning('Gagal membaca expiry_time Midtrans: ' . $e->getMessage());
+            if (! $response->successful() || empty($body['token'])) {
+                Log::warning('Midtrans Snap token gagal', ['status' => $response->status(), 'body' => $body]);
+
+                return ['success' => false, 'http_status' => $response->status(), 'raw' => $body];
             }
-        }
 
-        if (isset($body['va_numbers'][0]['va_number'])) {
-            $updates['va_number'] = (string) $body['va_numbers'][0]['va_number'];
-        } elseif (isset($body['permata_va_number'])) {
-            $updates['va_number'] = (string) $body['permata_va_number'];
-        }
+            $expiresAt = now()->addHours($this->expiryHours());
+            $order->update([
+                'payment_method' => 'midtrans',
+                'payment_status' => 'pending',
+                'midtrans_snap_token' => (string) $body['token'],
+                'payment_expires_at' => $expiresAt,
+                'expires_at' => $expiresAt,
+            ]);
 
-        if (isset($body['biller_code'])) {
-            $updates['midtrans_biller_code'] = (string) $body['biller_code'];
-        }
-        if (isset($body['bill_key'])) {
-            $updates['midtrans_bill_key'] = (string) $body['bill_key'];
-        }
-        if (isset($body['qr_string'])) {
-            $updates['midtrans_qr_string'] = (string) $body['qr_string'];
-        }
+            return [
+                'success' => true,
+                'http_status' => $response->status(),
+                'token' => (string) $body['token'],
+                'redirect_url' => $body['redirect_url'] ?? null,
+                'raw' => $body,
+            ];
+        } catch (Exception $e) {
+            Log::error('Midtrans Snap exception: ' . $e->getMessage());
 
-        foreach (($body['actions'] ?? []) as $action) {
-            if (($action['name'] ?? null) === 'generate-qr-code' && ! empty($action['url'])) {
-                $updates['midtrans_qr_url'] = (string) $action['url'];
-            }
+            return ['success' => false, 'http_status' => 500, 'raw' => ['message' => $e->getMessage()]];
         }
-
-        $order->update($updates);
-
-        // Reservasi slot pembayaran pending (idempoten per reference/transaction_id).
-        Payment::updateOrCreate(
-            [
-                'order_id' => $order->id,
-                'reference' => (string) ($body['transaction_id'] ?? $order->order_number),
-            ],
-            [
-                'method' => 'midtrans',
-                'channel' => (string) ($body['payment_type'] ?? $channel),
-                'amount' => (float) $order->grand_total,
-                'status' => 'pending',
-            ]
-        );
     }
 
     /**

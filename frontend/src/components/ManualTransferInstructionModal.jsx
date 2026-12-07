@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
   CreditCard, 
-  Building2, 
-  QrCode, 
   Copy, 
   Check, 
   Clock, 
@@ -11,15 +9,13 @@ import {
   CheckCircle2, 
   ArrowRight,
   ShieldCheck,
-  AlertCircle,
-  HelpCircle,
-  ChevronDown
+  HelpCircle
 } from 'lucide-react';
 import { formatRupiah } from '../utils/formatters';
 import FileInput from './molecules/FileInput';
 import { checkoutService } from '../services/checkoutService';
 
-export default function PaymentInstructionModal({
+export default function ManualTransferInstructionModal({
   isOpen = false,
   onClose = () => {},
   orderData = null,
@@ -63,9 +59,7 @@ export default function PaymentInstructionModal({
     return () => { mounted = false; };
   }, [isOpen]);
 
-  const [statusChecking, setStatusChecking] = useState(false);
-
-  // Sinkronkan countdown dengan kedaluwarsa pembayaran Midtrans (bila ada).
+  // Sinkronkan countdown dengan batas waktu transfer pesanan (bila ada).
   useEffect(() => {
     if (!isOpen) return;
     const expires = orderData?.paymentExpiresAt;
@@ -79,20 +73,9 @@ export default function PaymentInstructionModal({
 
   const {
     invoiceNumber = 'INV/2026/TSK-0001',
-    vaNumber = '',
-    billerCode = null,
-    billKey = null,
-    qrString = null,
-    qrUrl = null,
-    paymentChannel = null,
-    paymentStatus = null,
-    paymentExpiresAt = null,
     totalAmount = 0,
-    paymentMethod = { name: 'BCA Virtual Account', type: 'midtrans' }
+    paymentMethod = { name: 'Transfer Bank Manual', type: 'manual' }
   } = orderData;
-
-  const isQris = paymentMethod?.id === 'qris' || paymentChannel === 'qris';
-  const isMandiri = paymentMethod?.id === 'mandiri_va' || paymentChannel === 'mandiri_va' || paymentMethod?.type === 'echannel';
 
   const handleCopy = (text, type) => {
     navigator.clipboard?.writeText(text);
@@ -143,26 +126,6 @@ export default function PaymentInstructionModal({
     }
   };
 
-  // Cek status pembayaran online (VA/QRIS) ke backend.
-  const handleCheckStatus = async () => {
-    setStatusChecking(true);
-    try {
-      const fresh = await checkoutService.syncPaymentStatus(invoiceNumber);
-      const status = fresh?.payment_status;
-      if (status === 'paid') {
-        setPaymentSuccess(true);
-        onShowToast('Pembayaran terverifikasi. Terima kasih!');
-        onPaymentConfirmed({ ...orderData, paymentStatus: 'paid' });
-      } else {
-        onShowToast(`Status pembayaran saat ini: ${status || 'pending'}`, { type: 'info' });
-      }
-    } catch {
-      onShowToast('Gagal memeriksa status pembayaran.', { type: 'error' });
-    } finally {
-      setStatusChecking(false);
-    }
-  };
-
   // Format time
   const hours = Math.floor(timeLeft / 3600);
   const minutes = Math.floor((timeLeft % 3600) / 60);
@@ -181,7 +144,7 @@ export default function PaymentInstructionModal({
         <div className="flex items-center justify-between pb-3 border-b-2 border-black shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-none bg-black text-white flex items-center justify-center -skew-x-6">
-              {paymentMethod.icon === 'QrCode' ? <QrCode size={16} className="text-amber-400 skew-x-6" /> : <CreditCard size={16} className="text-amber-400 skew-x-6" />}
+              <CreditCard size={16} className="text-amber-400 skew-x-6" />
             </div>
             <div>
               <h3 className="font-sport font-black uppercase text-sm sm:text-base text-black tracking-wide">
@@ -244,102 +207,6 @@ export default function PaymentInstructionModal({
                   <span>{copiedAmount ? 'Disalin!' : 'Salin'}</span>
                 </button>
               </div>
-
-              {/* Payment Method Specific Credentials */}
-              {paymentMethod.type === 'midtrans' && !isQris && (
-                /* Virtual Account / Mandiri biller details */
-                <div className="p-4 bg-white rounded-none border-2 border-black space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-sport font-black uppercase text-black">{paymentMethod.name}</span>
-                    <span className="text-[10px] font-sport font-black uppercase text-black bg-amber-400 px-2 py-0.5 rounded-none">
-                      Otomatis
-                    </span>
-                  </div>
-
-                  {isMandiri ? (
-                    <>
-                      <div className="p-3 bg-neutral-50 rounded-none border border-neutral-300 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] font-sport font-bold uppercase text-neutral-400 block">Kode Perusahaan (Biller)</span>
-                          <span className="font-mono text-sm sm:text-base font-black text-black tracking-wider">
-                            {billerCode || '-'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(String(billerCode || ''), 'va')}
-                          className="px-3.5 py-2 bg-black hover:bg-neutral-800 text-white rounded-none text-xs font-sport font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
-                        >
-                          <Copy size={12} />
-                          <span>{copiedVa ? 'Disalin!' : 'Salin'}</span>
-                        </button>
-                      </div>
-                      <div className="p-3 bg-neutral-50 rounded-none border border-neutral-300 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] font-sport font-bold uppercase text-neutral-400 block">Nomor Pembayaran (Bill Key)</span>
-                          <span className="font-mono text-sm sm:text-base font-black text-black tracking-wider">
-                            {billKey || '-'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(String(billKey || ''), 'va')}
-                          className="px-3.5 py-2 bg-black hover:bg-neutral-800 text-white rounded-none text-xs font-sport font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
-                        >
-                          <Copy size={12} />
-                          <span>{copiedVa ? 'Disalin!' : 'Salin'}</span>
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="p-3 bg-neutral-50 rounded-none border border-neutral-300 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] font-sport font-bold uppercase text-neutral-400 block">Nomor Virtual Account</span>
-                        <span className="font-mono text-sm sm:text-base font-black text-black tracking-wider">
-                          {vaNumber || '-'}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(vaNumber, 'va')}
-                        className="px-3.5 py-2 bg-black hover:bg-neutral-800 text-white rounded-none text-xs font-sport font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <Copy size={12} />
-                        <span>{copiedVa ? 'Disalin!' : 'Salin'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* QRIS Display */}
-              {isQris && (
-                <div className="p-4 bg-white rounded-none border-2 border-black text-center space-y-3">
-                  <div className="flex items-center justify-center gap-1.5 text-xs font-sport font-black uppercase text-black">
-                    <QrCode size={16} className="text-black" />
-                    <span>Scan Kode QRIS Nasional</span>
-                  </div>
-
-                  {qrUrl ? (
-                    <img
-                      src={qrUrl}
-                      alt="Kode QRIS"
-                      className="w-56 h-56 mx-auto object-contain bg-white p-2 rounded-none border-2 border-black"
-                    />
-                  ) : qrString ? (
-                    <div className="p-3 bg-neutral-50 border border-neutral-300 rounded-none text-left">
-                      <span className="text-[10px] font-sport font-bold uppercase text-neutral-400 block mb-1">QR String</span>
-                      <span className="font-mono text-[10px] text-neutral-700 break-all block">{qrString}</span>
-                    </div>
-                  ) : (
-                    <div className="py-6 text-xs text-neutral-500 font-medium">Kode QR sedang disiapkan...</div>
-                  )}
-
-                  <p className="text-[11px] text-neutral-500 font-medium">
-                    Mendukung GoPay, OVO, DANA, BCA mobile, LinkAja, ShopeePay, dan semua aplikasi bank berlogo QRIS.
-                  </p>
-                </div>
-              )}
 
               {/* Manual Bank Transfer Credentials */}
               {paymentMethod.type === 'manual' && (
@@ -440,7 +307,7 @@ export default function PaymentInstructionModal({
                         <span className="w-5 h-5 rounded-none bg-black text-white text-[10px] font-sport font-black flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-                        <span>{step.replace('{{va_number}}', vaNumber)}</span>
+                        <span>{step}</span>
                       </li>
                     ))}
                   </ol>
@@ -450,25 +317,12 @@ export default function PaymentInstructionModal({
               {/* Security Banner */}
               <div className="flex items-center justify-center gap-1.5 text-[10px] font-sport font-bold uppercase text-neutral-500 pt-1">
                 <ShieldCheck size={14} className="text-black shrink-0" />
-                <span>Pembayaran aman dilindungi enkripsi Gateway &amp; Garansi Toko</span>
+                <span>Transfer hanya ke rekening resmi toko &amp; Garansi Toko</span>
               </div>
             </>
           )}
 
         </div>
-
-        {/* Cek Status Pembayaran Online (VA/QRIS) */}
-        {!paymentSuccess && paymentMethod.type !== 'manual' && (
-          <button
-            type="button"
-            disabled={statusChecking}
-            onClick={handleCheckStatus}
-            className="mt-3 w-full py-2.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 border border-amber-500 text-neutral-950 rounded-none font-sport font-black uppercase text-xs tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2"
-          >
-            <CheckCircle2 size={14} />
-            <span>{statusChecking ? 'Memeriksa...' : 'Cek Status Pembayaran'}</span>
-          </button>
-        )}
 
         {/* Modal Action Buttons Footer */}
         <div className="pt-3 border-t-2 border-black flex items-center gap-3 shrink-0">

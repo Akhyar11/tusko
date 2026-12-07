@@ -540,7 +540,7 @@ T06. Checkout & Pengiriman (Multi-kurir KiriminAja/api.co.id) ....... [DONE]  [O
 
 T07. Pembayaran (Midtrans Snap + Transfer Manual + Webhook) ......... [PARTIAL]  [OWNER:A1]
   DB: orders(midtrans_*, payment_*). [NEW] payments/midtrans_transactions.
-  FE: OrderSuccessPage, PaymentInstructionModal.
+  FE: OrderSuccessPage, ManualTransferInstructionModal, midtransSnap.js.
   API: /orders/{id}/snap-token, /confirm-payment, /approve-payment, /reject-payment,
        /webhooks/midtrans, GET /payment-methods/manual-banks.
   Test: MidtransIntegrationTest, MidtransWebhookTest, ManualPaymentConfirmationTest.
@@ -598,6 +598,20 @@ T07. Pembayaran (Midtrans Snap + Transfer Manual + Webhook) ......... [PARTIAL] 
            (PaymentMethodsPage/Create/Edit + drawer + menu "Metode Pembayaran") +
            estimasi fee checkout (% + flat) + `PaymentMethodApiTest` (6).
            [OWNER:A1]
+    T07.13 [DONE] KOREKSI T07.9/T07.12 -> MIDTRANS SNAP MURNI: Midtrans tidak menyediakan API
+           daftar kanal akun, dan kanal buatan sendiri (Core API) hanya mendukung 5 kode
+           (bca/bni/bri/mandiri_va, qris). Kini pembeli memilih kanal di popup Snap:
+           `MidtransService::createSnapToken` (POST /snap/v1/transactions, token dipakai ulang
+           selama order belum kedaluwarsa) + `POST /api/orders/{id}/snap-token` (menggantikan
+           `/charge`) + util FE `midtransSnap.js` (snap.js dinamis). Konfigurasi baru
+           `payment.snap_api_url`/`payment.snap_js_url`. DIHAPUS: modul admin Metode Pembayaran
+           (list/create/edit/drawer/store/service, menu, tabel `payment_methods` via migrasi
+           drop, model, seeder, command sync), Core API charge, VA palsu `va_prefix+random`,
+           estimasi admin fee per kanal di checkout. `GET /api/payment-methods` kini hanya
+           {midtrans_enabled, manual_banks}. Fee webhook memakai `integrations`
+           (`payment.fee_*`/`midtrans_fee_*`). `PaymentInstructionModal` -> khusus transfer
+           manual (`ManualTransferInstructionModal`). Test: `MidtransSnapTest`,
+           `PaymentCatalogTest` + suite 882 PASSED + `npm run build`. [OWNER:A1]
 
 T08. Voucher (Pelanggan) & Loyalitas ............................... [DONE]  [OWNER:A1]
   (Schema voucher -> T15.1; T08 BERGANTUNG pada T15.1.)
