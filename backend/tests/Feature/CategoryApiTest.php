@@ -11,6 +11,13 @@ class CategoryApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_list_categories_and_search(): void
     {
         Category::create(['name' => 'Sepatu Olahraga', 'slug' => 'sepatu-olahraga']);

@@ -1331,8 +1331,13 @@ T35. Hardening (Keamanan, Performa, Observabilitas, CI) ............ [PARTIAL]  
             `auth:sanctum` + `admin`. `GET /orders` tamu tanpa sesi tidak lagi mengembalikan semua
             pesanan; confirm-payment & send-confirmation-email wajib pemilik/admin.
             Test `OrderEndpointAuthorizationTest`. [OWNER:A2]
-    T35.13 [TODO] KRITIS: rute admin lain (transaksi, rekening/transfer, produk, kategori, stok, PO,
-            vendor, tagihan, gudang, template, upload, ekspedisi, bank, COA) masih TANPA autentikasi.
+    T35.13 [DONE] API ADMIN TERKUNCI: transaksi, rekening, bank, COA, jurnal, laporan laba, ekspedisi,
+            stok, mutasi, PO/GRN/tagihan, vendor, gudang, template, upload, serta tulis produk/kategori
+            kini `auth:sanctum` + `admin`. Katalog publik tidak lagi mengirim modal/margin/vendor/rak/nilai
+            aset (admin tetap). `ApiRouteAccessTest` memeriksa SEMUA rute terhadap daftar publik eksplisit.
+            [OWNER:A2]
+    T35.14 [TODO] KRITIS: `UserSeeder` (dijalankan tiap deploy) membuat akun admin berpassword tertulis
+            di kode -> ganti password produksi & jangan seed akun demo di production.
 
 T36. Pengaturan Sistem Terpusat (Admin Settings Hub) ............... [DONE]  [OWNER:A2]
   Fitur: satu halaman admin "Pengaturan Sistem" tempat Admin mengelola SELURUH

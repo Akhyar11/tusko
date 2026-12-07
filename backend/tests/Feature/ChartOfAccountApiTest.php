@@ -10,6 +10,13 @@ class ChartOfAccountApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_chart_of_accounts_index_returns_seeded_accounts(): void
     {
         $this->seed(MasterReferenceSeeder::class);

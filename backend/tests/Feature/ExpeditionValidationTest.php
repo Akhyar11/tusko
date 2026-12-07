@@ -10,6 +10,13 @@ class ExpeditionValidationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_store_expedition_fails_when_required_fields_are_missing(): void
     {
         $response = $this->postJson('/api/expeditions', []);

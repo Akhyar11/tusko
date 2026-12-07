@@ -16,6 +16,8 @@ class ReduceStockApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
 
         // Semua mutasi stok otoritatif (D1) memerlukan gudang tujuan.
         Warehouse::create([

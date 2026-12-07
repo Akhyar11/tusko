@@ -10,6 +10,13 @@ class EmailTemplateApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_list_email_templates_and_auto_seeds_defaults(): void
     {
         $response = $this->getJson('/api/templates/emails');

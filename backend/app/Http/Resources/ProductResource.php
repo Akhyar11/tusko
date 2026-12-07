@@ -2,11 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\HidesInternalProductData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ProductResource extends JsonResource
 {
+    use HidesInternalProductData;
+
     /**
      * Transform the resource into an array.
      *
@@ -62,7 +65,7 @@ class ProductResource extends JsonResource
             ];
         })->values();
 
-        return [
+        $data = [
             'id' => $this->id,
             'category_id' => $this->category_id,
             'category_ids' => $categoryIds,
@@ -130,5 +133,7 @@ class ProductResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        return $this->forViewer($request, $data);
     }
 }

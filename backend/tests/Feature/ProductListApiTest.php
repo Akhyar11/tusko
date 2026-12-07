@@ -11,6 +11,13 @@ class ProductListApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_get_products_list_with_summary_and_fields(): void
     {
         $category = Category::create(['name' => 'Fashion', 'slug' => 'fashion']);

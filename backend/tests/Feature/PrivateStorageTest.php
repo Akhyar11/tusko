@@ -14,6 +14,13 @@ class PrivateStorageTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_default_and_private_disks_are_distinct(): void
     {
         $this->assertSame(config('filesystems.default'), FileStorageService::disk());

@@ -13,6 +13,13 @@ class ProfitReportApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_profit_report_returns_summary_and_product_breakdown(): void
     {
         $category = Category::create(['name' => 'Profit', 'slug' => 'profit']);

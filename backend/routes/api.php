@@ -13,12 +13,15 @@ use App\Http\Controllers\Api\VoucherController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Katalog: baca publik (storefront), tulis KHUSUS admin.
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
-    Route::post('/', [CategoryController::class, 'store']);
     Route::get('/{idOrSlug}', [CategoryController::class, 'show']);
-    Route::match(['put', 'patch'], '/{idOrSlug}', [CategoryController::class, 'update']);
-    Route::delete('/{idOrSlug}', [CategoryController::class, 'destroy']);
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::post('/', [CategoryController::class, 'store']);
+        Route::match(['put', 'patch'], '/{idOrSlug}', [CategoryController::class, 'update']);
+        Route::delete('/{idOrSlug}', [CategoryController::class, 'destroy']);
+    });
 });
 
 Route::prefix('auth')->group(function () {
@@ -57,18 +60,21 @@ Route::prefix('vouchers')->group(function () {
     Route::post('/claim', [VoucherController::class, 'claim'])->middleware(['auth:sanctum', 'throttle:voucher']);
 });
 
+// Produk: baca publik (auth.optional agar admin tetap menerima data modal), tulis KHUSUS admin.
 Route::prefix('products')->group(function () {
-    Route::get('/', [ProductController::class, 'index']);
-    Route::post('/', [ProductController::class, 'store']);
-    Route::post('/upload-image', [ProductController::class, 'uploadImage']);
-    Route::match(['put', 'patch'], '/{idOrSlug}', [ProductController::class, 'update']);
-    Route::put('/{idOrSlug}/available-stock', [ProductController::class, 'updateAvailableStock']);
-    Route::delete('/{idOrSlug}', [ProductController::class, 'destroy']);
-    Route::post('/{idOrSlug}/toggle-status', [ProductController::class, 'toggleStatus']);
+    Route::get('/', [ProductController::class, 'index'])->middleware('auth.optional');
+    Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::post('/', [ProductController::class, 'store']);
+        Route::post('/upload-image', [ProductController::class, 'uploadImage']);
+        Route::match(['put', 'patch'], '/{idOrSlug}', [ProductController::class, 'update']);
+        Route::put('/{idOrSlug}/available-stock', [ProductController::class, 'updateAvailableStock']);
+        Route::delete('/{idOrSlug}', [ProductController::class, 'destroy']);
+        Route::post('/{idOrSlug}/toggle-status', [ProductController::class, 'toggleStatus']);
+    });
     Route::get('/{idOrSlug}/reviews', [\App\Http\Controllers\Api\ProductReviewController::class, 'indexForProduct']);
-    Route::get('/{idOrSlug}', [ProductController::class, 'show']);
+    Route::get('/{idOrSlug}', [ProductController::class, 'show'])->middleware('auth.optional');
 });
-Route::post('/upload', [ProductController::class, 'uploadImage']);
+Route::post('/upload', [ProductController::class, 'uploadImage'])->middleware(['auth:sanctum', 'admin']);
 Route::get('/storage/{path}', [\App\Http\Controllers\Api\StorageProxyController::class, 'serve'])->where('path', '.*');
 
 Route::prefix('cart')->middleware('auth.optional')->group(function () {
@@ -87,7 +93,7 @@ Route::prefix('addresses')->middleware('auth:sanctum')->group(function () {
     Route::post('/{id}/set-default', [\App\Http\Controllers\Api\ShippingAddressController::class, 'setDefault']);
 });
 
-Route::prefix('expeditions')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('expeditions')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\ExpeditionController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\ExpeditionController::class, 'store']);
     Route::get('/categories', [\App\Http\Controllers\Api\ExpeditionController::class, 'categories']);
@@ -147,14 +153,14 @@ Route::post('/webhooks/biteship', [\App\Http\Controllers\Api\BiteshipWebhookCont
 // T35.4: health check untuk monitoring/uptime probe.
 Route::get('/health', [\App\Http\Controllers\Api\HealthController::class, 'index']);
 
-Route::prefix('transactions')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('transactions')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\TransactionController::class, 'index']);
     Route::get('/categories', fn () => response()->json(['data' => \App\Http\Controllers\Api\TransactionController::CATEGORIES]));
     Route::post('/', [\App\Http\Controllers\Api\TransactionController::class, 'store']);
     Route::get('/{idOrTransactionNumber}', [\App\Http\Controllers\Api\TransactionController::class, 'show'])->where('idOrTransactionNumber', '.*');
 });
 
-Route::prefix('financial-accounts')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('financial-accounts')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\FinancialAccountController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\FinancialAccountController::class, 'store']);
     Route::post('/transfer', [\App\Http\Controllers\Api\FinancialAccountController::class, 'transfer']);
@@ -165,7 +171,7 @@ Route::prefix('financial-accounts')->group(function () {
     Route::post('/{id}/toggle-status', [\App\Http\Controllers\Api\FinancialAccountController::class, 'toggleStatus'])->whereNumber('id');
 });
 
-Route::prefix('banks')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('banks')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\BankController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\BankController::class, 'store']);
     Route::get('/{id}', [\App\Http\Controllers\Api\BankController::class, 'show'])->whereNumber('id');
@@ -174,7 +180,7 @@ Route::prefix('banks')->group(function () {
     Route::post('/{id}/toggle-status', [\App\Http\Controllers\Api\BankController::class, 'toggleStatus'])->whereNumber('id');
 });
 
-Route::prefix('chart-of-accounts')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('chart-of-accounts')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'store']);
     Route::get('/{id}', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'show'])->whereNumber('id');
@@ -183,9 +189,9 @@ Route::prefix('chart-of-accounts')->group(function () {
     Route::post('/{id}/toggle-status', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'toggleStatus'])->whereNumber('id');
 });
 
-Route::get('/journal-entries', [\App\Http\Controllers\Api\JournalEntryController::class, 'index']);
+Route::get('/journal-entries', [\App\Http\Controllers\Api\JournalEntryController::class, 'index'])->middleware(['auth:sanctum', 'admin']);
 
-Route::get('/reports/profit', [\App\Http\Controllers\Api\ReportController::class, 'profit']);
+Route::get('/reports/profit', [\App\Http\Controllers\Api\ReportController::class, 'profit'])->middleware(['auth:sanctum', 'admin']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/reviews', [\App\Http\Controllers\Api\ProductReviewController::class, 'store']);
@@ -283,7 +289,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
 });
 
-Route::prefix('inventory')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('inventory')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\InventoryController::class, 'index']);
     Route::get('/low-stock', [\App\Http\Controllers\Api\InventoryController::class, 'lowStockAlerts']);
     Route::get('/mutations', [\App\Http\Controllers\Api\InventoryController::class, 'mutations']);
@@ -295,7 +301,7 @@ Route::prefix('inventory')->group(function () {
     Route::get('/{idOrSku}', [\App\Http\Controllers\Api\InventoryController::class, 'show']);
 });
 
-Route::prefix('stock-transfers')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('stock-transfers')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\StockTransferController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\StockTransferController::class, 'store']);
     Route::get('/{idOrNumber}', [\App\Http\Controllers\Api\StockTransferController::class, 'show'])->where('idOrNumber', '.*');
@@ -311,7 +317,7 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('stock-opnames')->group(fun
     Route::post('/{idOrNumber}/approve', [\App\Http\Controllers\Api\StockOpnameController::class, 'approve'])->where('idOrNumber', '.*');
 });
 
-Route::prefix('templates/emails')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('templates/emails')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\EmailTemplateController::class, 'index']);
     Route::post('/reset', [\App\Http\Controllers\Api\EmailTemplateController::class, 'reset']);
     Route::post('/', [\App\Http\Controllers\Api\EmailTemplateController::class, 'store']);
@@ -319,13 +325,13 @@ Route::prefix('templates/emails')->group(function () {
     Route::match(['put', 'patch'], '/{idOrKey}', [\App\Http\Controllers\Api\EmailTemplateController::class, 'update']);
 });
 
-Route::prefix('templates/receipt')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('templates/receipt')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\ReceiptTemplateController::class, 'show']);
     Route::post('/', [\App\Http\Controllers\Api\ReceiptTemplateController::class, 'store']);
     Route::post('/reset', [\App\Http\Controllers\Api\ReceiptTemplateController::class, 'reset']);
 });
 
-Route::prefix('vendors')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('vendors')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\VendorController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\VendorController::class, 'store']);
     Route::get('/{id}', [\App\Http\Controllers\Api\VendorController::class, 'show']);
@@ -334,7 +340,7 @@ Route::prefix('vendors')->group(function () {
     Route::post('/{id}/toggle-status', [\App\Http\Controllers\Api\VendorController::class, 'toggleStatus']);
 });
 
-Route::prefix('purchase-orders')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('purchase-orders')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\PurchaseOrderController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\PurchaseOrderController::class, 'store']);
     Route::get('/{idOrPoNumber}', [\App\Http\Controllers\Api\PurchaseOrderController::class, 'show']);
@@ -343,13 +349,13 @@ Route::prefix('purchase-orders')->group(function () {
     Route::post('/{idOrPoNumber}/cancel', [\App\Http\Controllers\Api\PurchaseOrderController::class, 'cancel']);
 });
 
-Route::prefix('goods-receiving-notes')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('goods-receiving-notes')->group(function () {
     Route::get('/', [GoodsReceivingNoteController::class, 'index']);
     Route::get('/next-number', [GoodsReceivingNoteController::class, 'nextDeliveryOrderNumber']);
     Route::get('/{id}', [GoodsReceivingNoteController::class, 'show']);
 });
 
-Route::prefix('vendor-bills')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('vendor-bills')->group(function () {
     Route::get('/', [VendorBillController::class, 'index']);
     Route::get('/{id}', [VendorBillController::class, 'show']);
     Route::get('/{id}/payments', [VendorBillController::class, 'payments']);
@@ -358,7 +364,7 @@ Route::prefix('vendor-bills')->group(function () {
     Route::delete('/{id}/payments/{paymentId}', [VendorBillController::class, 'destroyPayment']);
 });
 
-Route::prefix('warehouses')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('warehouses')->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\WarehouseController::class, 'index']);
     Route::post('/', [\App\Http\Controllers\Api\WarehouseController::class, 'store']);
     Route::get('/{id}', [\App\Http\Controllers\Api\WarehouseController::class, 'show']);

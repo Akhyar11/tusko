@@ -53,6 +53,17 @@ Daftar lengkap rute dapat dilihat pada \texttt{backend/routes/api.php}. Seluruh
 respons berformat JSON dengan pembungkus \texttt{data}/\texttt{meta}.
 \end{flowsection}
 
+\begin{flowsection}{Hak Akses API Admin}
+\begin{itemize}
+  \item Seluruh endpoint operasional (keuangan, rekening, stok, pengadaan, vendor, gudang,
+        ekspedisi, template, laporan, unggah berkas, serta tambah/ubah/hapus produk dan kategori)
+        wajib login sebagai admin: tanpa token dijawab 401, bukan admin dijawab 403.
+  \item Yang publik: katalog (baca), keranjang, checkout, pengiriman, konten toko, autentikasi,
+        webhook, dan health check.
+  \item Katalog publik tidak memuat harga modal, margin, vendor, lokasi rak, maupun nilai aset.
+\end{itemize}
+\end{flowsection}
+
 \begin{flowsection}{Hak Akses Endpoint Pesanan}
 \begin{itemize}
   \item Khusus admin (wajib login): ubah status, buat resi, setujui/tolak pembayaran manual, dan

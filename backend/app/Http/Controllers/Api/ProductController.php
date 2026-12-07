@@ -117,6 +117,10 @@ class ProductController extends Controller
             'total_asset_value' => (float) (Product::selectRaw('SUM(stock * cost_price) as val')->value('val') ?: 0),
         ];
 
+        if (! ProductResource::viewerIsAdmin($request)) {
+            unset($summary['total_asset_value']);
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Daftar produk berhasil dimuat',

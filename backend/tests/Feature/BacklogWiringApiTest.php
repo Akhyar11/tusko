@@ -62,6 +62,9 @@ class BacklogWiringApiTest extends TestCase
 
     public function test_financial_accounts_endpoint_available(): void
     {
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+
         $this->getJson('/api/financial-accounts')->assertStatus(200);
     }
 
@@ -72,6 +75,9 @@ class BacklogWiringApiTest extends TestCase
 
     public function test_email_and_receipt_template_endpoints_available(): void
     {
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+
         $this->actingAdmin();
 
         $this->getJson('/api/templates/emails')->assertStatus(200)->assertJsonStructure(['data']);

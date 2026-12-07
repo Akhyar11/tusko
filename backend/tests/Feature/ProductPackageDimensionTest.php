@@ -16,6 +16,13 @@ class ProductPackageDimensionTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_dimensions_are_saved_returned_and_clearable(): void
     {
         $category = Category::create(['name' => 'Pakaian', 'slug' => 'pakaian']);

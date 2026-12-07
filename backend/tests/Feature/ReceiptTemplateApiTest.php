@@ -10,6 +10,13 @@ class ReceiptTemplateApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_get_active_receipt_template(): void
     {
         $response = $this->getJson('/api/templates/receipt');

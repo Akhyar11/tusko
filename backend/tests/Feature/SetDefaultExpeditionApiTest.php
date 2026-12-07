@@ -10,6 +10,13 @@ class SetDefaultExpeditionApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // API admin wajib login sebagai admin.
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(['role' => 'admin', 'is_active' => true]));
+    }
+
     public function test_can_set_expedition_as_default_and_unsets_previous_default(): void
     {
         $expedition1 = Expedition::create([
