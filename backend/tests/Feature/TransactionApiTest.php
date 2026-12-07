@@ -243,4 +243,46 @@ class TransactionApiTest extends TestCase
             ->assertJsonStructure(['data'])
             ->assertJsonFragment(['id' => 'shipping_fee', 'label' => 'Ongkos Kirim Kurir']);
     }
+
+    public function test_non_cash_journal_container_is_excluded_from_cash_book_and_stats(): void
+    {
+        // Penerimaan barang (GRN): hanya jurnal Persediaan/Utang, uang belum keluar.
+        Transaction::create([
+            'transaction_number' => 'TRX/20261205/EX-3413',
+            'type' => 'expense',
+            'category' => 'inventory_receipt',
+            'category_label' => 'Penerimaan Persediaan',
+            'amount' => 5000,
+            'description' => 'Penerimaan barang GRN-202612-001',
+            'status' => 'settled',
+            'customer_name' => 'Sistem',
+        ]);
+        // Pembayaran tagihan untuk pembelian yang sama: kas keluar sekali.
+        Transaction::create([
+            'transaction_number' => 'TRX/20261205/EX-1562',
+            'type' => 'expense',
+            'category' => 'vendor_payment',
+            'category_label' => 'Pembayaran Hutang Vendor',
+            'amount' => 5000,
+            'description' => 'Pembayaran tagihan BILL/05122026/001',
+            'status' => 'settled',
+        ]);
+        // Pengeluaran operasional biasa tetap dihitung.
+        Transaction::create([
+            'transaction_number' => 'TRX/20261205/EX-9999',
+            'type' => 'expense',
+            'category' => 'operational',
+            'amount' => 1000,
+            'description' => 'Operasional',
+            'status' => 'settled',
+        ]);
+
+        $response = $this->getJson('/api/transactions')->assertOk();
+
+        $this->assertEqualsWithDelta(6000.0, (float) $response->json('stats.total_expense'), 0.01);
+        $numbers = collect($response->json('data'))->pluck('transaction_number');
+        $this->assertFalse($numbers->contains('TRX/20261205/EX-3413'));
+        $this->assertTrue($numbers->contains('TRX/20261205/EX-1562'));
+        $this->assertTrue($numbers->contains('TRX/20261205/EX-9999'));
+    }
 }

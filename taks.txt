@@ -1248,6 +1248,11 @@ T34. Auto-Journal & Laporan Keuangan ............................... [PARTIAL]  
     T34.15 [DONE] JURNAL BEBAN PROMOSI ONGKIR: `postShippingSubsidy` (Debit Beban
            Pengiriman 6100, Kredit Bank 1200) dipanggil OrderObserver saat lunas bila
            `orders.shipping_subsidy` > 0 + test. [OWNER:A1+A2]
+    T34.16 [DONE] BUKU KAS TIDAK HITUNG GANDA GRN: wadah jurnal GRN (`inventory_receipt`, Debit
+            Persediaan/Kredit Utang) ikut tampil di Buku Kas & KPI pengeluaran sehingga satu pembelian
+            terhitung 2x (GRN + `vendor_payment`). `Transaction::scopeCashMovement` +
+            `NON_CASH_CATEGORIES` dipakai `TransactionController@index` & `ReportQueryService::netCashflow`.
+            Jurnal tidak berubah. Test `TransactionApiTest` (+1). [OWNER:A2]
 
 T35. Hardening (Keamanan, Performa, Observabilitas, CI) ............ [PARTIAL]  [OWNER:A2]
   Minor:

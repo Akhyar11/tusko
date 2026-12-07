@@ -57,6 +57,7 @@ class ReportQueryService
     public function netCashflow(?string $from = null, ?string $to = null): float
     {
         $base = fn () => Transaction::query()
+            ->cashMovement()
             ->where('status', 'settled')
             ->when($from, fn (Builder $q) => $q->whereDate('created_at', '>=', $from))
             ->when($to, fn (Builder $q) => $q->whereDate('created_at', '<=', $to));

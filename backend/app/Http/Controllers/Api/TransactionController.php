@@ -39,7 +39,8 @@ class TransactionController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Transaction::with('order');
+        // Buku Kas hanya memuat pergerakan kas riil (bukan wadah jurnal non-kas seperti GRN).
+        $query = Transaction::with('order')->cashMovement();
 
         // 1. Filter Tab (all, income, expense, pending)
         $tab = $request->query('tab', 'all');

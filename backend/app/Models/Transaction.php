@@ -69,6 +69,26 @@ class Transaction extends Model
     }
 
     /**
+     * Kategori "wadah jurnal" non-kas: tercatat di jurnal akuntansi tetapi TIDAK menggerakkan
+     * uang (mis. penerimaan barang = Debit Persediaan, Kredit Utang Usaha; kas baru keluar
+     * saat tagihan dibayar via `vendor_payment`).
+     *
+     * @var array<int, string>
+     */
+    public const NON_CASH_CATEGORIES = ['inventory_receipt'];
+
+    /**
+     * Scope pergerakan kas riil: kecualikan wadah jurnal non-kas agar Buku Kas dan KPI
+     * tidak menghitung ganda (mis. GRN + pembayaran hutang vendor untuk satu pembelian).
+     */
+    public function scopeCashMovement(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereNull('category')->orWhereNotIn('category', self::NON_CASH_CATEGORIES);
+        });
+    }
+
+    /**
      * Scope transaksi uang masuk (income).
      */
     public function scopeIncome(Builder $query): Builder
