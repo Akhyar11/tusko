@@ -683,6 +683,10 @@ T10. Fulfillment & Pengiriman (Pickup, Label Termal, Tracking) ...... [PARTIAL] 
            utama kini jendela cetak terpisah (`window.open` + `print()`), cadangan iframe di luar layar
            berukuran kertas bila popup diblokir. Bukti Playwright: print() terpanggil di popup, PDF 1
            halaman berisi resi lengkap; jalur cadangan 378x567 px berisi resi. [OWNER:A2]
+    T10.8 [DONE] LABEL RESI NETRAL PROVIDER & TANPA RESI PALSU: teks "KIRIMINAJA BOOKED"/"(KiriminAja)"
+           dihapus (pengiriman via Biteship); fallback resi contoh `TRK-98827391823` dihapus -> tampil
+           "BELUM ADA RESI" + tombol cetak/unduh nonaktif sampai booking pickup. TODO: barcode masih
+           gambar dekoratif (bukan Code128 dari nomor resi) -> tidak dapat dipindai. [OWNER:A2]
 
 T11. Akun Member & Buku Alamat GPS (Leaflet) + Riwayat Poin ......... [DONE]  [OWNER:A1]
   DB: users, shipping_addresses, loyalty_points_ledger.

@@ -31,8 +31,11 @@ export default function PrintReceiptModal({
   if (!isOpen || !order) return null;
 
   const invoice = order.order_number || order.invoice_number || 'INV/20260907/TK/000000';
-  const trackingNumber = order.expedition?.tracking_number || order.tracking_number || 'TRK-98827391823';
-  const expeditionName = order.expedition?.name || order.expedition_name || 'J&T Express (KiriminAja)';
+  // Resi asli dari kurir (hasil booking pickup). Tanpa booking, TIDAK ada resi — jangan dipalsukan.
+  const realTrackingNumber = order.expedition?.tracking_number || order.tracking_number || '';
+  const hasTracking = Boolean(realTrackingNumber);
+  const trackingNumber = hasTracking ? realTrackingNumber : 'BELUM ADA RESI';
+  const expeditionName = order.expedition?.name || order.expedition_name || 'Kurir';
   const expeditionService = order.expedition?.service || order.expedition_service || 'EZ (Reguler)';
   const expeditionEtd = order.expedition?.etd || order.expedition_etd || '1-3 hari';
   
@@ -96,7 +99,7 @@ export default function PrintReceiptModal({
               <Printer size={18} />
             </div>
             <div>
-              <h3 className="font-sport font-black text-sm uppercase tracking-wide">Label Resi Pengiriman (KiriminAja)</h3>
+              <h3 className="font-sport font-black text-sm uppercase tracking-wide">Label Resi Pengiriman</h3>
               <p className="text-[11px] text-neutral-400">Format stiker thermal 100x150 mm ({expeditionName})</p>
             </div>
           </div>
@@ -104,7 +107,7 @@ export default function PrintReceiptModal({
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={isDownloadingPdf}
+              disabled={isDownloadingPdf || !hasTracking}
               className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-none border border-neutral-600 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               title="Buka dialog cetak, lalu pilih Simpan ke PDF"
             >
@@ -114,7 +117,8 @@ export default function PrintReceiptModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-sport font-black text-xs rounded-none flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs uppercase tracking-wider"
+              disabled={!hasTracking}
+              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-sport font-black text-xs rounded-none flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer size={14} />
               <span>Cetak Label</span>
@@ -189,7 +193,7 @@ export default function PrintReceiptModal({
               </div>
 
               <span className="text-[9px] font-bold tracking-wider text-neutral-600 uppercase">
-                NO. RESI KURIR PENGIRIMAN (KIRIMINAJA BOOKED)
+                {hasTracking ? 'NO. RESI KURIR PENGIRIMAN' : 'LAKUKAN BOOKING PICKUP KURIR UNTUK MENDAPATKAN RESI'}
               </span>
             </div>
 
@@ -308,7 +312,7 @@ export default function PrintReceiptModal({
             <div>
               <p className="font-bold">Panduan Cetak Thermal 100mm x 150mm (A6)</p>
               <p className="text-neutral-600 text-[10.5px] mt-0.5">
-                Format label telah disesuaikan dengan standar printer resi stiker thermal KiriminAja. Pada jendela dialog print browser Anda, pilih <strong>Destination: Thermal Printer</strong> (atau Simpan ke PDF) dan biarkan <strong>Margins: Default</strong>.
+                Format label telah disesuaikan dengan standar printer resi stiker thermal. Pada jendela dialog print browser Anda, pilih <strong>Destination: Thermal Printer</strong> (atau Simpan ke PDF) dan biarkan <strong>Margins: Default</strong>.
               </p>
             </div>
           </div>
@@ -331,7 +335,7 @@ export default function PrintReceiptModal({
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={isDownloadingPdf}
+              disabled={isDownloadingPdf || !hasTracking}
               className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-none transition-colors cursor-pointer border border-neutral-600 flex items-center gap-1.5 disabled:opacity-50"
               title="Buka dialog cetak, lalu pilih Simpan ke PDF"
             >
@@ -341,7 +345,8 @@ export default function PrintReceiptModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black font-sport font-black text-xs rounded-none transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 uppercase tracking-wider"
+              disabled={!hasTracking}
+              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black font-sport font-black text-xs rounded-none transition-colors cursor-pointer shadow-xs flex items-center gap-1.5 uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer size={14} />
               <span>Cetak Label Resi</span>
