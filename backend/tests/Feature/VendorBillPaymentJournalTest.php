@@ -70,4 +70,61 @@ class VendorBillPaymentJournalTest extends TestCase
         $codes = $entries->pluck('account.account_code')->sort()->values()->all();
         $this->assertSame(['1200', '2100'], $codes);
     }
+
+    public function test_vendor_bill_payment_deducts_account_balance_once_and_void_restores_it(): void
+    {
+        $this->seed(MasterReferenceSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $account = \App\Models\FinancialAccount::create([
+            'type' => 'bank',
+            'account_name' => 'Bank Uji Saldo',
+            'account_number' => '111222',
+            'account_holder' => 'PT Uji',
+            'bank_name' => 'BNI',
+            'chart_of_account_id' => \App\Models\ChartOfAccount::where('account_code', '1200')->value('id'),
+            'opening_balance' => 1000000,
+            'current_balance' => 1000000,
+            'is_active' => true,
+        ]);
+
+        $vendor = Vendor::create([
+            'code' => 'VND/24092026/802',
+            'company_name' => 'Vendor Saldo',
+            'contact_person' => 'Kontak',
+            'phone' => '0812000001',
+            'address' => 'Jl. Saldo',
+        ]);
+
+        $bill = VendorBill::create([
+            'bill_number' => 'BILL/SALDO/001',
+            'vendor_id' => $vendor->id,
+            'amount' => 300000,
+            'status' => 'unpaid',
+            'bill_date' => now()->toDateString(),
+            'due_date' => now()->addDays(30)->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->post(
+            "/api/vendor-bills/{$bill->id}/payments",
+            [
+                'amount' => 300000,
+                'payment_method' => 'transfer',
+                'financial_account_id' => $account->id,
+                'proof_file' => UploadedFile::fake()->image('proof.jpg'),
+            ],
+            ['Accept' => 'application/json']
+        )->assertStatus(201);
+
+        // Saldo hanya turun SEKALI sebesar nominal pembayaran.
+        $this->assertEqualsWithDelta(700000.0, (float) $account->fresh()->current_balance, 0.01);
+
+        $payment = VendorBillPayment::where('vendor_bill_id', $bill->id)->firstOrFail();
+        $this->actingAs($admin)
+            ->deleteJson("/api/vendor-bills/{$bill->id}/payments/{$payment->id}")
+            ->assertOk();
+
+        // Pembatalan mengembalikan saldo ke semula.
+        $this->assertEqualsWithDelta(1000000.0, (float) $account->fresh()->current_balance, 0.01);
+    }
 }

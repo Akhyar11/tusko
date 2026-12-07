@@ -223,10 +223,8 @@ class VendorBillController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            // Potong saldo rekening kas/bank riil
-            if ($finAccId) {
-                FinancialAccount::where('id', $finAccId)->decrement('current_balance', (float) $validated['amount']);
-            }
+            // Saldo rekening kas/bank dipotong oleh mesin jurnal (JournalPostingService) saat
+            // postVendorBillPayment() di bawah — JANGAN dipotong manual lagi (sebelumnya terpotong 2x).
 
             // T14.5: posting jurnal otomatis (Debit Utang Usaha, Kredit Kas/Bank).
             $this->journalMapping->postVendorBillPayment($payment);

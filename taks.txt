@@ -1253,6 +1253,12 @@ T34. Auto-Journal & Laporan Keuangan ............................... [PARTIAL]  
             terhitung 2x (GRN + `vendor_payment`). `Transaction::scopeCashMovement` +
             `NON_CASH_CATEGORIES` dipakai `TransactionController@index` & `ReportQueryService::netCashflow`.
             Jurnal tidak berubah. Test `TransactionApiTest` (+1). [OWNER:A2]
+    T34.17 [DONE] SALDO REKENING TIDAK TERPOTONG 2X SAAT BAYAR TAGIHAN VENDOR:
+            `VendorBillController@storePayment` memotong `financial_accounts.current_balance` manual
+            padahal `JournalPostingService::applyFinancialAccountMovement` (via `postVendorBillPayment`)
+            sudah memotongnya -> saldo rekening turun 2x nominal. Potongan manual dihapus; void
+            pembayaran tetap mengembalikan 1x. Test `VendorBillPaymentJournalTest` (+1). Data lama
+            yang sudah terpotong ganda perlu dikoreksi manual. [OWNER:A2]
 
 T35. Hardening (Keamanan, Performa, Observabilitas, CI) ............ [PARTIAL]  [OWNER:A2]
   Minor:
