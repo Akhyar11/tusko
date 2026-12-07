@@ -1,5 +1,5 @@
 /**
- * Cetak SATU elemen DOM lewat iframe tersembunyi.
+ * Cetak SATU elemen DOM lewat jendela cetak terpisah (cadangan: iframe di luar layar).
  *
  * Mencetak dari halaman utama (mis. `body * { visibility: hidden }`) menyisakan tinggi
  * layout aplikasi sehingga hasil cetak/PDF berisi halaman kosong. Iframe hanya memuat
@@ -46,9 +46,41 @@ ${styles}
 <body><div id="print-root">${element.outerHTML}</div></body>
 </html>`;
 
+    // Jalur utama: jendela cetak terpisah (dokumen tingkat-atas, sama persis dengan yang dicetak
+    // browser). Iframe tersembunyi bisa menghasilkan pratinjau kosong di beberapa browser.
+    const popup = window.open('', '_blank', 'width=520,height=760');
+    if (popup) {
+      let printed = false;
+      const doPrint = async () => {
+        if (printed) return;
+        printed = true;
+        try {
+          if (popup.document.fonts?.ready) {
+            await popup.document.fonts.ready;
+          }
+          popup.focus();
+          popup.onafterprint = () => popup.close();
+          popup.print();
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      };
+      popup.document.open();
+      popup.document.write(html);
+      popup.document.close();
+      popup.addEventListener('load', doPrint);
+      // Cadangan bila event load sudah lewat sebelum listener terpasang.
+      setTimeout(() => {
+        if (popup.document.readyState === 'complete') doPrint();
+      }, 600);
+      return;
+    }
+
+    // Cadangan (popup diblokir): iframe di luar layar dengan ukuran kertas nyata (bukan 0x0 / hidden).
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    iframe.style.cssText = `position:fixed;left:-10000px;top:0;width:${pageWidthMm}mm;height:${pageHeightMm}mm;border:0;`;
 
     const cleanup = () => {
       setTimeout(() => iframe.remove(), 1000);

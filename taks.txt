@@ -679,6 +679,10 @@ T10. Fulfillment & Pengiriman (Pickup, Label Termal, Tracking) ...... [PARTIAL] 
             lewat iframe tersembunyi berisi label saja (`utils/printElement.js`, @page 100x150mm,
             skala lebar desain ke kertas). "Unduh PDF" = dialog cetak (Simpan ke PDF). Perbaiki juga
             teks mentah `&check;`. Bukti Playwright: 1 halaman PDF. [OWNER:A2]
+    T10.7 [DONE] CETAK LABEL: PRATINJAU KOSONG DI BROWSER ASLI (iframe tersembunyi 0x0/hidden). Jalur
+           utama kini jendela cetak terpisah (`window.open` + `print()`), cadangan iframe di luar layar
+           berukuran kertas bila popup diblokir. Bukti Playwright: print() terpanggil di popup, PDF 1
+           halaman berisi resi lengkap; jalur cadangan 378x567 px berisi resi. [OWNER:A2]
 
 T11. Akun Member & Buku Alamat GPS (Leaflet) + Riwayat Poin ......... [DONE]  [OWNER:A1]
   DB: users, shipping_addresses, loyalty_points_ledger.
