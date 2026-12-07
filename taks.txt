@@ -1259,6 +1259,10 @@ T34. Auto-Journal & Laporan Keuangan ............................... [PARTIAL]  
             sudah memotongnya -> saldo rekening turun 2x nominal. Potongan manual dihapus; void
             pembayaran tetap mengembalikan 1x. Test `VendorBillPaymentJournalTest` (+1). Data lama
             yang sudah terpotong ganda perlu dikoreksi manual. [OWNER:A2]
+    T34.18 [DONE] KOREKSI SALDO LAMA AKIBAT T34.17: perintah `finance:fix-double-vendor-payment-balance
+            --before=<waktu deploy> [--apply]` mengembalikan potongan ganda per pembayaran tagihan
+            vendor lama (pratinjau default, idempoten via penanda di notes transaksi). Pembayaran yang
+            sudah dibatalkan (void) tidak terlacak -> koreksi manual bila ada. [OWNER:A2]
 
 T35. Hardening (Keamanan, Performa, Observabilitas, CI) ............ [PARTIAL]  [OWNER:A2]
   Minor:
