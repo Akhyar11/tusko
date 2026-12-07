@@ -283,6 +283,11 @@ export default function CheckoutPage({
           destinationPostalCode: currentAddress?.postal_code || undefined,
           weight: totalWeight,
           itemName: checkoutItems[0]?.name || undefined,
+          items: checkoutItems.map((item) => ({
+            product_id: item.product_id ?? item.id,
+            product_variant_id: item.product_variant_id ?? null,
+            quantity: item.quantity,
+          })),
           length: Number(autoDimensions.length) || undefined,
           width: Number(autoDimensions.width) || undefined,
           height: Number(autoDimensions.height) || undefined,

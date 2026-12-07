@@ -38,7 +38,8 @@ class CheckoutController extends Controller
         private readonly VoucherService $voucherService,
         private readonly IntegrationService $integrations,
         private readonly WarehouseAllocationService $warehouseAllocation,
-        private readonly ShippingRateService $shippingRate
+        private readonly ShippingRateService $shippingRate,
+        private readonly \App\Services\FulfillmentOriginService $fulfillmentOrigin
     ) {
     }
     /**
@@ -219,9 +220,8 @@ class CheckoutController extends Controller
             $destinationBiteshipAreaId = $addressId
                 ? ($savedAddress->biteship_area_id ?? null)
                 : $request->input('destination_biteship_area_id');
-            $originBiteshipAreaId = $fulfillmentWarehouseId
-                ? \App\Models\Warehouse::whereKey($fulfillmentWarehouseId)->value('biteship_area_id')
-                : null;
+            $fulfillmentOriginContext = $this->fulfillmentOrigin->originForWarehouse($fulfillmentWarehouseId);
+            $originBiteshipAreaId = $fulfillmentOriginContext['origin_biteship_area_id'];
 
             // T06.11: konteks tarif LIVE (berat gram + tujuan + nilai barang).
             $liveRateContext = [
@@ -231,6 +231,7 @@ class CheckoutController extends Controller
                 'destination_biteship_area_id' => $destinationBiteshipAreaId,
                 'destination_postal_code' => $postalCode,
                 'origin_biteship_area_id' => $originBiteshipAreaId,
+                'origin_postal_code' => $fulfillmentOriginContext['origin_postal_code'],
                 'item_value' => (int) round($subtotal),
                 ...$this->packageDimensions($checkoutItemsData),
             ];

@@ -82,7 +82,7 @@ export const checkoutService = {
   /**
    * Ambil tarif pengiriman (layanan kurir) dari agregator yang dikonfigurasi admin.
    */
-  async getShippingRates({ origin, destination, destinationDistrictCode, subdistrictDestination, destinationBiteshipAreaId, originBiteshipAreaId, destinationPostalCode, originPostalCode, weight, courier, length, width, height, itemName, itemValue, insurance } = {}) {
+  async getShippingRates({ origin, destination, destinationDistrictCode, subdistrictDestination, destinationBiteshipAreaId, originBiteshipAreaId, destinationPostalCode, originPostalCode, weight, courier, length, width, height, itemName, itemValue, insurance, items } = {}) {
     const params = new URLSearchParams();
     if (origin) params.set('origin', origin);
     if (destination) params.set('destination', destination);
@@ -100,6 +100,12 @@ export const checkoutService = {
     if (itemName) params.set('item_name', itemName);
     if (itemValue) params.set('item_value', String(itemValue));
     if (insurance !== undefined && insurance !== null && insurance !== '') params.set('insurance', String(insurance));
+
+    (items || []).forEach((item, index) => {
+      params.set(`items[${index}][product_id]`, String(item.product_id));
+      if (item.product_variant_id) params.set(`items[${index}][product_variant_id]`, String(item.product_variant_id));
+      params.set(`items[${index}][quantity]`, String(item.quantity || 1));
+    });
 
     const response = await apiClient.get(`/api/shipping/rates?${params.toString()}`);
     return { data: response.data || [], provider: response.provider, configured: response.configured };

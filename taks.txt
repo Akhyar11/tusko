@@ -1678,6 +1678,13 @@ T40. Integrasi Biteship (Agregator Logistik Pihak Ketiga) .......... [DONE]  [OW
             memanggil `POST /v1/orders/{id}` (partial body, field allow-list) untuk ubah
             alamat/kurir selama status belum dijemput; endpoint `PUT /api/admin/orders/{id}/shipment`.
             Test `BiteshipUpdateOrderTest`.
+    T40.17 [DONE] ASAL TARIF = GUDANG PEMENUH (koreksi T06.6/T40.4): tarif yang ditampilkan di
+            checkout dulu memakai asal global (`shipping.biteship_origin_postal_code`), padahal
+            barang dikirim dari gudang pemenuh. Kini `FulfillmentOriginService` (alokasi item
+            pertama -> fallback gudang utama) menyuplai `origin_biteship_area_id` + kode pos
+            gudang untuk `GET /api/shipping/rates?items[]=` dan `CheckoutController` (sebelumnya
+            hanya Area ID, tanpa kode pos). FE `getShippingRates` mengirim `items`. Tanpa `items`
+            tetap memakai asal global. Test `ShippingRateFulfillmentOriginTest` (5). [OWNER:A1]
   ACCEPTANCE (T40):
    (1) Admin bisa memilih provider `biteship`, mengisi API key (terenkripsi) & webhook
        secret via Settings Hub, lalu menyinkronkan kurir/layanan.

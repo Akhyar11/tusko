@@ -64,7 +64,11 @@ class ShippingRateController extends Controller
     /**
      * Ambil tarif pengiriman dari agregator yang dikonfigurasi Admin.
      */
-    public function index(Request $request, ShippingRateService $shippingRate): JsonResponse
+    public function index(
+        Request $request,
+        ShippingRateService $shippingRate,
+        \App\Services\FulfillmentOriginService $fulfillmentOrigin
+    ): JsonResponse
     {
         $validated = $request->validate([
             'origin' => ['nullable', 'string', 'max:100'],
@@ -85,6 +89,10 @@ class ShippingRateController extends Controller
             'length' => ['nullable', 'integer', 'min:1'],
             'width' => ['nullable', 'integer', 'min:1'],
             'height' => ['nullable', 'integer', 'min:1'],
+            'items' => ['nullable', 'array', 'max:100'],
+            'items.*.product_id' => ['required_with:items', 'integer'],
+            'items.*.product_variant_id' => ['nullable', 'integer'],
+            'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
         ], [
             'weight.required' => 'Berat paket wajib diisi.',
             'weight.min' => 'Berat paket minimal 1 gram.',
@@ -98,6 +106,17 @@ class ShippingRateController extends Controller
                 'provider' => $shippingRate->provider(),
                 'configured' => false,
             ]);
+        }
+
+        // Asal tarif = gudang pemenuh dari item keranjang (kecuali asal diberikan eksplisit).
+        if (! empty($validated['items'])
+            && empty($validated['origin_biteship_area_id'])
+            && empty($validated['origin_postal_code'])) {
+            $origin = $fulfillmentOrigin->originForWarehouse(
+                $fulfillmentOrigin->warehouseIdForItems($validated['items'])
+            );
+            $validated['origin_biteship_area_id'] = $origin['origin_biteship_area_id'];
+            $validated['origin_postal_code'] = $origin['origin_postal_code'];
         }
 
         $hasOrigin = ! empty($validated['origin'])
