@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   Receipt,
@@ -114,6 +114,29 @@ export default function MyOrderDetailPage({
     paymentMethod: { id: order.payment_channel, name: order.payment_channel || 'Transfer Bank Manual', type: 'manual' },
   } : null), [order]);
 
+  // Minta backend menyinkronkan status ke Midtrans (tidak bergantung pada kedatangan webhook).
+  const syncMidtransStatus = useCallback(async () => {
+    if (!ref) return;
+    try {
+      await checkoutService.syncPaymentStatus(ref);
+    } catch {
+      // Transaksi belum tercatat di Midtrans / jaringan: status tetap dari webhook.
+    }
+  }, [ref]);
+
+  // Pesanan Midtrans yang masih menunggu: sinkronkan sekali saat halaman dibuka
+  // (menangkap pembayaran yang selesai tetapi webhook belum/tidak sampai).
+  const autoSyncedRef = useRef(false);
+  useEffect(() => {
+    if (autoSyncedRef.current || !order) return;
+    if (order.payment_method !== 'midtrans' || order.payment_status !== 'pending' || order.status !== 'pending') return;
+    autoSyncedRef.current = true;
+    (async () => {
+      await syncMidtransStatus();
+      await load();
+    })();
+  }, [order, syncMidtransStatus, load]);
+
   const handlePay = useCallback(async () => {
     if (!order || isPaying) return;
 
@@ -130,10 +153,12 @@ export default function MyOrderDetailPage({
         snapJsUrl: snap.snap_js_url,
         clientKey: snap.client_key,
         onSuccess: async () => {
+          await syncMidtransStatus();
           onShowToast('Pembayaran berhasil. Terima kasih!');
           await load();
         },
         onPending: async () => {
+          await syncMidtransStatus();
           onShowToast('Menunggu pembayaran Anda diselesaikan.', { type: 'info' });
           await load();
         },

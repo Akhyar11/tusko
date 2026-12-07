@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Transaction;
 use App\Services\IntegrationService;
 use App\Services\JournalMappingService;
+use App\Services\MidtransFeeRecorder;
 use App\Services\MidtransService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -135,25 +135,9 @@ class MidtransWebhookController extends Controller
                 $locked->update(['payment_status' => $mappedStatus]);
             }
 
-            // T07.7: catat fee gateway saat lunas (dari konfigurasi Admin, G6) + sinkron ke kas.
+            // T07.7/T34.5: catat fee gateway + jurnal saat lunas (dibagi dengan sinkron status).
             if ($mappedStatus === 'paid') {
-                $fee = $this->calculateGatewayFee((float) $payment->amount, $locked->payment_channel);
-                $payment->fee = $fee;
-                $payment->save();
-
-                Transaction::where('order_id', $locked->id)
-                    ->where('category', 'order_payment')
-                    ->update([
-                        'fee_deducted' => $fee,
-                        'net_amount' => max(0, (float) $payment->amount - $fee),
-                    ]);
-
-                // T34.5: jurnal biaya gateway (idempoten) saat lunas.
-                try {
-                    $this->journalMapping->postPaymentGatewayFee($locked, $fee);
-                } catch (\Throwable $e) {
-                    Log::warning('postPaymentGatewayFee gagal: ' . $e->getMessage());
-                }
+                app(MidtransFeeRecorder::class)->record($locked, $payment);
             }
 
             if ($paymentType) {
@@ -181,26 +165,11 @@ class MidtransWebhookController extends Controller
     }
 
     /**
-     * Hitung fee gateway dari konfigurasi Admin (`integrations`) — G6.
-     * Fee per kanal (`payment.fee_{channel}_*`) diprioritaskan, fallback ke tarif global Midtrans.
+     * Hitung fee gateway (delegasi ke MidtransFeeRecorder, G6).
      */
     private function calculateGatewayFee(float $amount, ?string $channel = null): float
     {
-        $percent = 0.0;
-        $fixed = 0.0;
-
-        if ($channel) {
-            $percent = (float) ($this->integrations->get("payment.fee_{$channel}_percent", 0) ?? 0);
-            $fixed = (float) ($this->integrations->get("payment.fee_{$channel}_fixed", 0) ?? 0);
-        }
-
-        // Fallback ke tarif global bila fee kanal belum diatur.
-        if ($percent <= 0 && $fixed <= 0) {
-            $percent = (float) ($this->integrations->get('payment.midtrans_fee_percent', 0) ?? 0);
-            $fixed = (float) ($this->integrations->get('payment.midtrans_fee_fixed', 0) ?? 0);
-        }
-
-        return round(max(0, ($amount * $percent / 100) + $fixed), 2);
+        return app(MidtransFeeRecorder::class)->calculate($amount, $channel);
     }
 
     /**

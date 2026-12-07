@@ -614,6 +614,12 @@ T07. Pembayaran (Midtrans Snap + Transfer Manual + Webhook) ......... [PARTIAL] 
            `PaymentCatalogTest` + suite 882 PASSED + `npm run build`. [OWNER:A1]
            Hotfix: modal/halaman sukses kebal `paymentMethod` null (TypeError `instructions`) +
            checkout menolak bayar tanpa metode terpilih.
+    T07.14 [DONE] SINKRON STATUS SETELAH SNAP: pesanan tetap "Belum Dibayar" walau popup sukses
+           bila webhook tidak sampai. FE kini memanggil `POST /orders/{id}/sync-payment` setelah
+           callback Snap (checkout & detail pesanan) dan sekali saat detail pesanan Midtrans
+           pending dibuka. `MidtransFeeRecorder` (fee + kas + jurnal gateway) dipakai bersama
+           webhook & sync agar fee tidak terlewat bila sync lebih dulu (webhook susulan = duplikat).
+           Test `MidtransSnapTest` (+1). [OWNER:A1]
 
 T08. Voucher (Pelanggan) & Loyalitas ............................... [DONE]  [OWNER:A1]
   (Schema voucher -> T15.1; T08 BERGANTUNG pada T15.1.)

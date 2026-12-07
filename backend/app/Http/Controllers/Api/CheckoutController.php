@@ -706,7 +706,8 @@ class CheckoutController extends Controller
         }
 
         if ($transactionId) {
-            \App\Models\Payment::updateOrCreate(
+            $existing = \App\Models\Payment::where('order_id', $order->id)->where('reference', $transactionId)->first();
+            $payment = \App\Models\Payment::updateOrCreate(
                 ['order_id' => $order->id, 'reference' => $transactionId],
                 [
                     'method' => 'midtrans',
@@ -716,6 +717,12 @@ class CheckoutController extends Controller
                     'paid_at' => $mapped === 'paid' ? ($order->paid_at ?? now()) : null,
                 ]
             );
+
+            // Webhook yang datang belakangan dianggap duplikat (status sama), jadi fee + jurnal
+            // dicatat di sini bila sinkron inilah yang pertama menandai lunas.
+            if ($mapped === 'paid' && $existing?->status !== 'paid') {
+                app(\App\Services\MidtransFeeRecorder::class)->record($order->fresh(), $payment);
+            }
         }
 
         return response()->json([

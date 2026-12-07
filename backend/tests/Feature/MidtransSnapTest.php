@@ -183,6 +183,47 @@ class MidtransSnapTest extends TestCase
         $this->assertSame('paid', $order->fresh()->payment_status);
     }
 
+    public function test_sync_payment_records_fee_and_later_webhook_is_idempotent(): void
+    {
+        app(IntegrationService::class)->set('payment.midtrans_fee_fixed', '2000', 'payment');
+
+        $user = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $order = $this->order($user);
+        $order->update(['midtrans_order_id' => 'INV-FEE-1']);
+        Sanctum::actingAs($user);
+
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/*/status' => Http::response([
+                'transaction_status' => 'settlement',
+                'payment_type' => 'bank_transfer',
+                'fraud_status' => 'accept',
+                'transaction_id' => 'trx-sync-fee',
+                'order_id' => 'INV-FEE-1',
+            ], 200),
+        ]);
+
+        $this->postJson("/api/orders/{$order->id}/sync-payment")->assertOk();
+
+        $payment = Payment::where('order_id', $order->id)->where('reference', 'trx-sync-fee')->first();
+        $this->assertSame('paid', $payment->status);
+        $this->assertEquals(2000.0, (float) $payment->fee);
+
+        // Webhook susulan (status sama) = duplikat; fee tidak berubah/dobel.
+        $signature = hash('sha512', 'INV-FEE-1' . '200' . '150000.00' . self::SERVER_KEY);
+        $this->postJson('/api/webhooks/midtrans', [
+            'order_id' => 'INV-FEE-1',
+            'status_code' => '200',
+            'gross_amount' => '150000.00',
+            'signature_key' => $signature,
+            'transaction_status' => 'settlement',
+            'transaction_id' => 'trx-sync-fee',
+            'payment_type' => 'bank_transfer',
+        ])->assertOk()->assertJsonPath('duplicate', true);
+
+        $this->assertEquals(2000.0, (float) $payment->fresh()->fee);
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count());
+    }
+
     public function test_sync_payment_marks_order_paid_from_settlement(): void
     {
         $user = User::factory()->create(['role' => 'customer', 'is_active' => true]);

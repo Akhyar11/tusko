@@ -560,22 +560,33 @@ export default function CheckoutPage({
           return;
         }
 
-        const finish = (paymentStatus) => onFinishOrder({ ...completedOrder, paymentStatus });
+        // Sinkronkan status ke Midtrans (tidak menunggu webhook) lalu lanjut ke halaman sukses.
+        const finish = async () => {
+          // Status dipercaya dari server; bila sinkron gagal tampil "menunggu" (webhook yang menentukan).
+          let status = 'pending';
+          try {
+            const fresh = await checkoutService.syncPaymentStatus(order.order_number);
+            status = fresh?.payment_status || 'pending';
+          } catch {
+            // Webhook tetap menjadi sumber status bila sinkron gagal.
+          }
+          onFinishOrder({ ...completedOrder, paymentStatus: status });
+        };
 
         try {
           await payWithSnap({
             token: snapData.snap_token,
             snapJsUrl: snapData.snap_js_url,
             clientKey: snapData.client_key,
-            onSuccess: () => finish('paid'),
-            onPending: () => finish('pending'),
+            onSuccess: () => finish(),
+            onPending: () => finish(),
             onError: () => {
               onShowToast('Pembayaran gagal diproses. Coba lagi dari Pesanan Saya.', { type: 'error' });
-              finish('pending');
+              finish();
             },
             onClose: () => {
               onShowToast('Pembayaran belum selesai. Lanjutkan dari Pesanan Saya.', { type: 'info' });
-              finish('pending');
+              finish();
             },
           });
         } catch (err) {
