@@ -674,6 +674,11 @@ T10. Fulfillment & Pengiriman (Pickup, Label Termal, Tracking) ...... [PARTIAL] 
            [dituntaskan T40.8 untuk provider Biteship].
     T10.5 [TODO] BOOKING PICKUP PROVIDER-AWARE BITESHIP (lihat T40.7): buat order
            Biteship dari OrderDetail + simpan resi/label/provider payload. [OWNER:A2]
+    T10.6 [DONE] FIX CETAK/UNDUH LABEL RESI KOSONG BERLEMBAR-LEMBAR: `window.print()` dengan
+            `body * {visibility:hidden}` menyisakan tinggi layout app -> 5 halaman kosong. Kini cetak
+            lewat iframe tersembunyi berisi label saja (`utils/printElement.js`, @page 100x150mm,
+            skala lebar desain ke kertas). "Unduh PDF" = dialog cetak (Simpan ke PDF). Perbaiki juga
+            teks mentah `&check;`. Bukti Playwright: 1 halaman PDF. [OWNER:A2]
 
 T11. Akun Member & Buku Alamat GPS (Leaflet) + Riwayat Poin ......... [DONE]  [OWNER:A1]
   DB: users, shipping_addresses, loyalty_points_ledger.

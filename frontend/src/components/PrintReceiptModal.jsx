@@ -18,6 +18,7 @@ import {
   FileDown 
 } from 'lucide-react';
 import { formatRupiah } from '../utils/formatters';
+import { printElement } from '../utils/printElement';
 
 export default function PrintReceiptModal({
   isOpen = false,
@@ -50,32 +51,28 @@ export default function PrintReceiptModal({
     ? new Date(order.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
     : '7 September 2026';
 
+  const printTitle = `Resi_${expeditionName.replace(/[^a-zA-Z0-9]/g, '_')}_${trackingNumber}`;
+
+  // Cetak & "Unduh PDF" memakai jalur yang sama: dialog cetak browser berisi label saja
+  // (100x150 mm). Untuk PDF, pilih Destination: Simpan ke PDF.
+  const runPrint = async () => {
+    await printElement(document.getElementById('printable-shipping-label'), {
+      title: printTitle,
+      pageWidthMm: 100,
+      pageHeightMm: 150,
+      contentWidthPx: 520,
+    });
+  };
+
   const handlePrint = () => {
-    const originalTitle = document.title;
-    document.title = `Resi_${expeditionName.replace(/[^a-zA-Z0-9]/g, '_')}_${trackingNumber}`;
-    window.print();
-    const handleAfterPrint = () => {
-      document.title = originalTitle;
-      window.removeEventListener('afterprint', handleAfterPrint);
-    };
-    window.addEventListener('afterprint', handleAfterPrint);
+    runPrint().catch(() => {});
   };
 
   const handleDownloadPdf = () => {
     setIsDownloadingPdf(true);
-    const originalTitle = document.title;
-    const safeTitle = `Resi_${expeditionName.replace(/[^a-zA-Z0-9]/g, '_')}_${trackingNumber}`;
-    document.title = safeTitle;
-
-    setTimeout(() => {
-      window.print();
-      setIsDownloadingPdf(false);
-      const handleAfterPrint = () => {
-        document.title = originalTitle;
-        window.removeEventListener('afterprint', handleAfterPrint);
-      };
-      window.addEventListener('afterprint', handleAfterPrint);
-    }, 150);
+    runPrint()
+      .catch(() => {})
+      .finally(() => setIsDownloadingPdf(false));
   };
 
   const handleCopyTracking = () => {
@@ -90,30 +87,6 @@ export default function PrintReceiptModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto print:p-0 print:bg-white print:static">
-      {/* Print Specific CSS Style Injection */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-shipping-label, #printable-shipping-label * {
-            visibility: visible;
-          }
-          #printable-shipping-label {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          @page {
-            size: 100mm 150mm;
-            margin: 3mm;
-          }
-        }
-      `}</style>
-
       <div className="bg-white w-full max-w-xl rounded-none shadow-2xl border border-neutral-300 overflow-hidden animate-in fade-in duration-150 my-auto print:shadow-none print:border-none print:max-w-none print:rounded-none">
         
         {/* Modal Toolbar */}
@@ -133,10 +106,10 @@ export default function PrintReceiptModal({
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
               className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-none border border-neutral-600 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              title="Unduh label resi sebagai file PDF"
+              title="Buka dialog cetak, lalu pilih Simpan ke PDF"
             >
               <Download size={14} />
-              <span>{isDownloadingPdf ? 'Membuka PDF...' : 'Unduh PDF'}</span>
+              <span>{isDownloadingPdf ? 'Membuka dialog...' : 'Unduh PDF'}</span>
             </button>
             <button
               type="button"
@@ -313,7 +286,7 @@ export default function PrintReceiptModal({
                         {item.variant && <span className="text-amber-700 text-[10px]"> ({item.variant})</span>}
                       </div>
                       <span className="font-mono text-black font-bold text-[10px] shrink-0">
-                        [ &check; ]
+                        [ ✓ ]
                       </span>
                     </div>
                   ))}
@@ -335,7 +308,7 @@ export default function PrintReceiptModal({
             <div>
               <p className="font-bold">Panduan Cetak Thermal 100mm x 150mm (A6)</p>
               <p className="text-neutral-600 text-[10.5px] mt-0.5">
-                Format label telah disesuaikan dengan standar printer resi stiker thermal KiriminAja. Pada jendela dialog print browser Anda, pilih <strong>Destination: Thermal Printer</strong> dan set <strong>Margins: None</strong>.
+                Format label telah disesuaikan dengan standar printer resi stiker thermal KiriminAja. Pada jendela dialog print browser Anda, pilih <strong>Destination: Thermal Printer</strong> (atau Simpan ke PDF) dan biarkan <strong>Margins: Default</strong>.
               </p>
             </div>
           </div>
@@ -360,10 +333,10 @@ export default function PrintReceiptModal({
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
               className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs rounded-none transition-colors cursor-pointer border border-neutral-600 flex items-center gap-1.5 disabled:opacity-50"
-              title="Unduh label resi sebagai file PDF"
+              title="Buka dialog cetak, lalu pilih Simpan ke PDF"
             >
               <Download size={14} />
-              <span>{isDownloadingPdf ? 'Membuka PDF...' : 'Unduh PDF'}</span>
+              <span>{isDownloadingPdf ? 'Membuka dialog...' : 'Unduh PDF'}</span>
             </button>
             <button
               type="button"
