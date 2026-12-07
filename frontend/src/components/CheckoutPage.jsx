@@ -486,6 +486,11 @@ export default function CheckoutPage({
       return;
     }
 
+    if (!selectedPayment) {
+      setCheckoutError('Pilih metode pembayaran terlebih dahulu.');
+      return;
+    }
+
     setIsProcessing(true);
 
     const isManualTransfer = selectedPayment?.type === 'manual';

@@ -58,7 +58,7 @@ export default function OrderSuccessPage({
     vaNumber,
     totalAmount,
     totalSavings = 0,
-    paymentMethod = {},
+    paymentMethod: rawPaymentMethod,
     address = {},
     expedition = {},
     items = [],
@@ -68,6 +68,7 @@ export default function OrderSuccessPage({
     paymentStatus = 'pending'
   } = orderData;
 
+  const paymentMethod = rawPaymentMethod || {};
   const isManual = paymentMethod.type === 'manual';
   const isPaid = paymentStatus === 'paid';
 

@@ -73,9 +73,11 @@ export default function ManualTransferInstructionModal({
 
   const {
     invoiceNumber = 'INV/2026/TSK-0001',
-    totalAmount = 0,
-    paymentMethod = { name: 'Transfer Bank Manual', type: 'manual' }
+    totalAmount = 0
   } = orderData;
+
+  // `paymentMethod` bisa null (bukan hanya undefined) — default destructuring tidak menangkapnya.
+  const paymentMethod = orderData.paymentMethod || { name: 'Transfer Bank Manual', type: 'manual' };
 
   const handleCopy = (text, type) => {
     navigator.clipboard?.writeText(text);

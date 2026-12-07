@@ -612,6 +612,8 @@ T07. Pembayaran (Midtrans Snap + Transfer Manual + Webhook) ......... [PARTIAL] 
            (`payment.fee_*`/`midtrans_fee_*`). `PaymentInstructionModal` -> khusus transfer
            manual (`ManualTransferInstructionModal`). Test: `MidtransSnapTest`,
            `PaymentCatalogTest` + suite 882 PASSED + `npm run build`. [OWNER:A1]
+           Hotfix: modal/halaman sukses kebal `paymentMethod` null (TypeError `instructions`) +
+           checkout menolak bayar tanpa metode terpilih.
 
 T08. Voucher (Pelanggan) & Loyalitas ............................... [DONE]  [OWNER:A1]
   (Schema voucher -> T15.1; T08 BERGANTUNG pada T15.1.)
